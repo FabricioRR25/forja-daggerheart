@@ -9,10 +9,13 @@ LIGAR O BANCO DE DADOS (uma vez só)
 5. Copie a URL do projeto e a chave "publishable" (botão Connect ou
    Settings > API Keys) para dentro do arquivo config.js.
 6. Envie todos os arquivos para a pasta do site.
-7. Na página de Ambientes, entre com o e-mail e a senha em cada aparelho.
+7. Em qualquer página, clique em "Entrar" (no topo) em cada aparelho.
 
-Os ambientes que já estavam salvos em um aparelho sobem para o banco
+Os ambientes e monstros que já estavam salvos em um aparelho sobem para o banco
 na primeira vez que você entrar nele.
 
 No plano gratuito, o projeto é pausado após 1 semana sem uso. Reative
 pelo painel do Supabase.
+
+SE VOCÊ JÁ TINHA CONFIGURADO: rode o banco.sql novo (ele cria a tabela de
+monstros) e NÃO substitua o seu config.js.

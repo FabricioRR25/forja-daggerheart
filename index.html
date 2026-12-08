@@ -476,7 +476,10 @@ fetch('srd.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
  lib=d.map(m=>{const o=parse(m.t),num=parseCR(m.c);return{...m,num,tier:tierOfCR(num),role:suggest(o)[0],al:alignsOf(m.t.split('\n')[1])}}).sort((a,b)=>a.n.localeCompare(b.n,'pt'));filter()
 }).catch(()=>{$('count').textContent='Não consegui carregar o bestiário. Recarregue a página; colar fichas continua funcionando.'});
 </script>
+<script src="config.js"></script>
 <script src="imagem.js"></script>
+<script src="conta.js"></script>
+<script src="monstros.js"></script>
 <script>
 $('png').onclick=()=>baixarPNG(res.name,`Tier ${res.tier} · ${TYPES[res.type][0]} · ${costOf(res.type)} ${costOf(res.type)>1?'pontos':'ponto'} de batalha`,
  [...lines(res).map(t=>({texto:t})),{linha:1},...res.features.map(f=>({titulo:`${f.name} · ${f.kind}`,texto:f.text}))]);
