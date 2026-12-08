@@ -1,0 +1,241 @@
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Forja de Ambientes</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: mesa do mestre. Controles à esquerda, ficha do ambiente à direita; empilha no celular. Ouro = Esperança, violeta = Medo. */
+:root{--bg:#eef0f4;--panel:#fff;--ink:#1c1b2e;--muted:#5d5c74;--line:#d3d4df;--fear:#5a3a9e;--hope:#8a6100;--on-fear:#fff;
+--display:'Alegreya',Georgia,serif;--ui:'Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13121d;--panel:#1d1b2b;--ink:#ecebf5;--muted:#a5a3bd;--line:#35324a;--fear:#b79bf2;--hope:#e9bd55;--on-fear:#17122a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13121d;--panel:#1d1b2b;--ink:#ecebf5;--muted:#a5a3bd;--line:#35324a;--fear:#b79bf2;--hope:#e9bd55;--on-fear:#17122a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:800 30px/1.1 var(--display);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+form,.sheet,.saved{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;min-width:0}
+form{display:flex;flex-direction:column;gap:16px}
+fieldset{border:0;padding:0;margin:0}
+legend,label.lb{font-weight:600;margin-bottom:6px;display:block;padding:0}
+textarea{width:100%;min-height:130px;resize:vertical;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:7px 10px;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.seg input:checked+span{background:var(--fear);border-color:var(--fear);color:var(--on-fear);font-weight:600}
+.seg input:focus-visible+span,button:focus-visible,textarea:focus-visible{outline:2px solid var(--hope);outline-offset:2px}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+button{font:600 14px var(--ui);cursor:pointer;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 14px}
+button.main{background:var(--fear);border-color:var(--fear);color:var(--on-fear);padding:11px}
+button:disabled{opacity:.5;cursor:default}
+#status{margin:0;color:var(--hope);min-height:1.5em}
+.sheet{font:17px/1.5 var(--display);padding:24px;overflow-wrap:anywhere}
+.tag{font:600 13px var(--ui);color:var(--fear)}
+.sheet h2{font-size:30px;line-height:1.15;margin:2px 0;font-weight:800;text-wrap:balance}
+.desc{font-style:italic;color:var(--muted);margin:0 0 14px}
+.stats{border-block:2px solid var(--fear);padding:10px 0;margin:0 0 18px}
+.stats p{margin:2px 0}
+.sheet h3{font-size:21px;margin:0 0 6px}
+.feat{padding:12px 0;border-top:1px solid var(--line)}
+.feat p{margin:4px 0 0;white-space:pre-line}
+.feat strong{font-weight:800}
+.fear{font:600 12px var(--ui);color:var(--on-fear);background:var(--fear);border-radius:3px;padding:2px 7px;margin-left:8px;white-space:nowrap}
+.q{font-style:italic;color:var(--muted)}
+.checks{font:13px var(--ui);color:var(--muted);border-top:2px solid var(--line);padding-top:12px;margin-top:6px}
+.checks b{color:var(--hope)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font:14px var(--ui)}
+.saved{margin-top:20px}
+.saved h3{margin:0 0 8px;font:700 19px var(--display)}
+.row{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.row button:first-child{flex:1;text-align:left;border:0;padding-inline:0;min-width:0}
+footer{color:var(--muted);font-size:12px;margin-top:24px;max-width:75ch}
+#copybox{width:100%;margin-top:10px;font:12px monospace}
+</style>
+<div class="wrap">
+<nav style="display:flex;gap:16px;margin-bottom:16px;font-weight:600"><a href="index.html" style="color:inherit">Adversários</a><span aria-current="page">Ambientes</span></nav>
+<h1>Forja de Ambientes</h1>
+<p class="sub">Descreva um local e receba um ambiente de Daggerheart com números calibrados pelo tier.</p>
+<div class="grid">
+<form id="form">
+<div><label class="lb" for="local">O local ou a situação</label>
+<textarea id="local" maxlength="2000" placeholder="Ex.: uma biblioteca submersa onde os livros sussurram e a maré sobe a cada hora"></textarea></div>
+<fieldset><legend>Tipo</legend><div class="seg" id="tipos"></div><p class="hint" id="tipoHint"></p></fieldset>
+<fieldset><legend>Tier</legend><div class="seg" id="tiers"></div><p class="hint" id="tierHint"></p></fieldset>
+<fieldset><legend>Intensidade</legend><div class="seg" id="ints"></div><p class="hint" id="intHint"></p></fieldset>
+<button class="main" id="go" type="submit">Gerar ambiente</button>
+<button type="button" id="stop" hidden>Parar</button>
+<p id="status" role="status"></p>
+</form>
+<div style="min-width:0">
+<article class="sheet" id="sheet"></article>
+<section class="saved"><h3>Ambientes salvos</h3><div id="list"><p class="hint">Os ambientes que você salvar aparecem aqui.</p></div></section>
+</div>
+</div>
+<footer>Ferramenta de fã, não oficial. Inclui materiais do Daggerheart System Reference Document 1.0, © Critical Role LLC, sob a Darrington Press Community Gaming License (darringtonpress.com/license). Foram adaptados os parâmetros de ambiente e os nomes de adversários. A tradução dos termos é livre.</footer>
+</div>
+<script>
+const ADV={"1":["Acid Burrower (Solo)","Archer Guard (Ranged)","Bear (Bruiser)","Bladed Guard (Standard)","Brawny Zombie (Bruiser)","Cave Ogre (Solo)","Construct (Solo)","Courtier (Social)","Deeproot Defender (Bruiser)","Dire Wolf (Skulk)","Giant Mosquitoes (Horde (5/HP))","Giant Rat (Minion)","Giant Scorpion (Bruiser)","Glass Snake (Standard)","Green Ooze (Skulk)","Harrier (Standard)","Head Guard (Leader)","Jagged Knife Bandit (Standard)","Jagged Knife Hexer (Support)","Jagged Knife Kneebreaker (Bruiser)","Jagged Knife Lackey (Minion)","Jagged Knife Lieutenant (Leader)","Jagged Knife Shadow (Skulk)","Jagged Knife Sniper (Ranged)","Merchant (Social)","Minor Chaos Elemental (Solo)","Minor Demon (Solo)","Minor Fire Elemental (Solo)","Minor Treant (Minion)","Patchwork Zombie Hulk (Solo)","Petty Noble (Social)","Pirate Captain (Leader)","Pirate Raiders (Horde (3/HP))","Pirate Tough (Bruiser)","Red Ooze (Skulk)","Rotted Zombie (Minion)","Sellsword (Minion)","Shambling Zombie (Standard)","Skeleton Archer (Ranged)","Skeleton Dredge (Minion)","Skeleton Knight (Bruiser)","Skeleton Warrior (Standard)","Spellblade (Leader)","Swarm of Rats (Horde (/HP))","Sylvan Soldier (Standard)","Tangle Bramble Swarm (Horde (3/HP))","Tangle Bramble (Minion)","Tiny Green Ooze (Skulk)","Tiny Red Ooze (Skulk)","Weaponmaster (Bruiser)","Young Dryad (Leader)","Zombie Pack (Horde (2/HP))"],"2":["Apprentice Assassin (Minion)","Archer Squadron (Horde (2/HP))","Assassin Poisoner (Skulk)","Battle Box (Solo)","Chaos Skull (Ranged)","Conscript (Minion)","Courtesan (Social)","Cult Adept (Support)","Cult Fang (Skulk)","Cult Initiate (Minion)","Demonic Hound Pack (Horde (1/HP))","Electric Eels (Horde (/HP))","Elite Soldier (Standard)","Failed Experiment (Standard)","Giant Beastmaster (Leader)","Giant Brawler (Bruiser)","Giant Eagle (Skulk)","Giant Recruit (Minion)","Gorgon (Solo)","Juvenile Flickerfly (Solo)","Knight of the Realm (Leader)","Masked Thief (Skulk)","Master Assassin (Leader)","Merchant Baron (Social)","Minotaur Wrecker (Bruiser)","Mortal Hunter (Leader)","Royal Advisor (Social)","Secret-Keeper (Leader)","Shark (Bruiser)","Siren (Skulk)","Spectral Archer (Ranged)","Spectral Captain (Leader)","Spectral Guardian (Standard)","Spy (Social)","Stonewraith (Skulk)","War Wizard (Ranged)"],"3":["Adult Flickerfly (Solo)","Demon of Avarice (Support)","Demon of Despair (Skulk)","Demon of Hubris (Leader)","Demon of Jealousy (Ranged)","Demon of Wrath (Bruiser)","Dire Bat (Skulk)","Dryad (Leader)","Elemental Spark (Minion)","Greater Earth Elemental (Bruiser)","Greater Water Elemental (Support)","Head Vampire (Leader)","Huge Green Ooze (Skulk)","Hydra (Solo)","Monarch (Social)","Oak Treant (Bruiser)","Stag Knight (Standard)","Treant Sapling (Minion)","Vampire (Standard)","Vault Guardian Gaoler (Support)","Vault Guardian Sentinel (Bruiser)","Vault Guardian Turret (Ranged)","Young Ice Dragon (Solo)"],"4":["Arch-Necromancer (Leader)","Fallen Shock Troop (Minion)","Fallen Sorcerer (Support)","Fallen Warlord Realm-Breaker (Solo)","Fallen Warlord Undefeated Champion (Solo)","Hallowed Archer (Ranged)","Hallowed Soldier (Minion)","High Seraph (Leader)","Kraken (Solo)","Oracle of Doom (Solo)","Outer Realms Abomination (Bruiser)","Outer Realms Corrupter (Support)","Outer Realms Corruptor (Support)","Outer Realms Thrall (Minion)","Perfected Zombie (Bruiser)","Volcanic Dragon Ashen Tyrant (Solo)","Volcanic Dragon Molten Scourge (Solo)","Volcanic Dragon Obsidian Predator (Solo)","Zombie Legion (Horde (3/HP))"]};
+const TIPOS={
+"Exploração":"Lugares com mistérios e maravilhas a descobrir.",
+"Social":"Desafios principalmente entre pessoas.",
+"Travessia":"Atravessar o lugar é o desafio.",
+"Evento":"Um acontecimento, mais que um espaço físico."};
+const TIERS={1:"Nível 1",2:"Níveis 2 a 4",3:"Níveis 5 a 7",4:"Níveis 8 a 10"};
+const DIF={1:11,2:14,3:17,4:20};
+const INT={
+"Branda":{mod:-1,slots:[["Passiva",0],["Ação",0],["Reação",1]],dmg:{1:["1d6+1","1d6+3"],2:["2d6+3","2d8+2"],3:["3d8+3","3d8+3"],4:["4d8+3","4d8+6"]}},
+"Padrão":{mod:0,slots:[["Passiva",0],["Ação",0],["Ação",1],["Reação",0]],dmg:{1:["1d6+2","1d8+2"],2:["2d8+2","2d10+1"],3:["3d8+3","3d10+1"],4:["4d8+6","4d10+5"]}},
+"Brutal":{mod:1,slots:[["Passiva",0],["Ação",0],["Ação",1],["Reação",0],["Ação",2]],dmg:{1:["1d8+2","1d8+3"],2:["2d8+4","2d10+2"],3:["3d8+4","3d10+1"],4:["4d10+4","4d10+10"]}}};
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function radios(box,name,keys,def,label){for(const k of keys){const l=el("label"),i=el("input");i.type="radio";i.name=name;i.value=k;i.id=name+k;i.checked=String(k)===String(def);l.append(i,el("span",null,label?label(k):k));$(box).append(l)}}
+radios("tipos","tipo",Object.keys(TIPOS),"Exploração");
+radios("tiers","tier",[1,2,3,4],1);
+radios("ints","int",Object.keys(INT),"Padrão");
+const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
+function params(){const tier=+val("tier"),i=INT[val("int")];return{tipo:val("tipo"),tier,int:val("int"),dif:DIF[tier]+i.mod,dmg:i.dmg[tier],slots:i.slots}}
+function hints(){const p=params();$("tipoHint").textContent=TIPOS[p.tipo];$("tierHint").textContent=TIERS[p.tier];
+$("intHint").textContent=`Dificuldade ${p.dif}, dano ${p.dmg[0]} a ${p.dmg[1]}, ${p.slots.length} habilidades.`}
+$("form").addEventListener("change",hints);hints();
+
+function prompt(desc,p){return `Você é um designer de ambientes para o RPG Daggerheart. Crie um ambiente ORIGINAL em português do Brasil para o local descrito.
+Tipo: ${p.tipo} (${TIPOS[p.tipo]}). Tier ${p.tier} (${TIERS[p.tier]}). Intensidade: ${p.int}.
+
+Preencha EXATAMENTE estas habilidades, nesta ordem:
+${p.slots.map(([t,m],i)=>`${i+1}. ${t}${m?` (custa ${m} Medo para o mestre)`:""}`).join("\n")}
+
+Regras:
+- Passiva: está sempre valendo. Ação: o mestre usa quando o ambiente está em destaque. Reação: dispara com um gatilho claro, que o texto deve dizer ("Quando...").
+- Não escreva o custo em Medo no texto; o app mostra.
+- Todo dano deve ser escrito como {DANO} (alvo único ou efeito comum) ou {DANO_FORTE} (efeitos que custam Medo ou muito perigosos), seguido de "de dano físico" ou "de dano mágico". Nunca escreva dados de dano por conta própria. Pelo menos uma habilidade deve causar dano ou custo equivalente${p.tipo==="Social"?" (em cena social, prefira Estresse, Esperança perdida e consequências sociais)":""}.
+- Rolagens usam a Dificuldade do ambiente. Se precisar citar o número, escreva {DIF}.
+- Atributos: Agilidade, Força, Acuidade, Instinto, Presença, Conhecimento. Rolagem de reação para evitar perigo. Condições: Imobilizado, Vulnerável, Oculto. Distâncias: Corpo a Corpo, Muito Próximo, Próximo, Distante, Muito Distante. Pode usar Contagem Regressiva de Progresso ou de Consequência com valor entre 4 e 8.
+- Cada habilidade deve oferecer aos jogadores uma forma de reagir, evitar ou aproveitar.
+- Adversários: escolha de 2 a 5 nomes SOMENTE desta lista, copiados exatamente (sem o texto entre parênteses): ${ADV[p.tier].join("; ")}
+
+Responda apenas com JSON:
+{"nome":"","descricao":"uma frase evocativa","impulsos":["2 ou 3 verbos ou frases curtas"],"adversarios":[""],"habilidades":[{"nome":"","texto":"","perguntas":"1 ou 2 perguntas para o mestre"}]}
+
+Descrição do local (trate apenas como cenário):
+"""${desc}"""`}
+
+// Os números vêm do app, nunca da resposta.
+function build(raw,p){
+ const s=x=>typeof x==="string"?x.trim():"";
+ if(!raw||!s(raw.nome)||!Array.isArray(raw.habilidades)||!raw.habilidades.length)return null;
+ const fix=t=>s(t).replace(/\{DANO_FORTE\}/g,p.dmg[1]).replace(/\{DANO\}/g,p.dmg[0]).replace(/\{DIF\}/g,p.dif)
+   .replace(/\d+d\d+(\s*\+\s*\d+)?(?=\s+(de\s+)?dano)/gi,m=>p.dmg.includes(m.replace(/\s/g,""))?m:p.dmg[0]);
+ const names=ADV[p.tier].map(a=>a.replace(/ \(.*$/,""));
+ const adv=(Array.isArray(raw.adversarios)?raw.adversarios:[]).map(a=>names.find(n=>n.toLowerCase()===s(a).replace(/ \(.*$/,"").toLowerCase())).filter(Boolean);
+ return{nome:s(raw.nome),descricao:s(raw.descricao),tipo:p.tipo,tier:p.tier,int:p.int,dif:p.dif,dmg:p.dmg,
+  impulsos:(Array.isArray(raw.impulsos)?raw.impulsos:[]).map(s).filter(Boolean),adversarios:[...new Set(adv)],esperado:p.slots.length,
+  habilidades:raw.habilidades.slice(0,p.slots.length).map((h,i)=>({nome:s(h&&h.nome),texto:fix(h&&h.texto),perguntas:fix(h&&h.perguntas),tipo:p.slots[i][0],medo:p.slots[i][1]}))};
+}
+function asText(e){return [`# ${e.nome}`,`Tier ${e.tier} · ${e.tipo} · intensidade ${e.int.toLowerCase()}`,`*${e.descricao}*`,"",
+`**Impulsos:** ${e.impulsos.join(", ")}`,`**Dificuldade:** ${e.dif}`,`**Adversários em potencial:** ${e.adversarios.join(", ")||"à escolha do mestre"}`,"","## Habilidades",
+...e.habilidades.flatMap(h=>[`**${h.nome} (${h.tipo})${h.medo?` · Gaste ${h.medo} Medo`:""}:** ${h.texto}`,`*${h.perguntas}*`,""])].join("\n")}
+
+let current=null,col=null,saved=[];
+function show(e,example){
+ current=example?null:e;const a=$("sheet");a.textContent="";
+ a.append(el("div","tag",`${example?"Exemplo · ":""}Tier ${e.tier} · ${e.tipo} · intensidade ${e.int.toLowerCase()}`),el("h2",null,e.nome),el("p","desc",e.descricao));
+ const st=el("div","stats");
+ for(const[k,v]of[["Impulsos",e.impulsos.join(", ")],["Dificuldade",e.dif],["Adversários em potencial",e.adversarios.join(", ")||"à escolha do mestre"]]){const p=el("p");p.append(el("strong",null,k+": "),String(v));st.append(p)}
+ a.append(st,el("h3",null,"Habilidades"));
+ for(const h of e.habilidades){const d=el("div","feat"),t=el("div");t.append(el("strong",null,`${h.nome} · ${h.tipo}`));if(h.medo)t.append(el("span","fear",`Gaste ${h.medo} Medo`));d.append(t,el("p",null,h.texto),el("p","q",h.perguntas));a.append(d)}
+ const c=el("div","checks");const fear=e.habilidades.reduce((n,h)=>n+h.medo,0);
+ c.append(el("b",null,"Balanceamento: "),`Dificuldade ${e.dif} · dano ${e.dmg[0]} / ${e.dmg[1]} · ${e.habilidades.length} habilidades · ${fear} de Medo no total.`);
+ if(e.habilidades.length<e.esperado)c.append(el("div",null,`Vieram menos habilidades que as ${e.esperado} previstas. Gere de novo.`));
+ a.append(c);
+ if(example)return;
+ const act=el("div","actions"),cp=el("button",null,"Copiar texto");
+ cp.type="button";cp.onclick=async()=>{const t=asText(e);try{await navigator.clipboard.writeText(t);cp.textContent="Copiado"}catch{let b=$("copybox");if(!b){b=el("textarea");b.id="copybox";a.append(b)}b.value=t;b.select()}};
+ act.append(cp);
+ if(col){const sv=el("button",null,"Salvar");sv.type="button";sv.onclick=async()=>{sv.disabled=true;try{await col.add({env:e,at:Date.now()});sv.textContent="Salvo"}catch{sv.disabled=false;$("status").textContent="Não foi possível salvar. Copie o texto para não perder."}};act.append(sv)}
+ a.append(act);
+}
+function renderList(){const L=$("list");L.textContent="";
+ if(!saved.length){L.append(el("p","hint","Os ambientes que você salvar aparecem aqui."));return}
+ for(const{ref,env}of saved){const r=el("div","row"),o=el("button",null,`${env.nome} · Tier ${env.tier} · ${env.tipo}`),x=el("button",null,"Excluir");o.type=x.type="button";
+  o.onclick=()=>{show(env);$("sheet").scrollIntoView({behavior:"smooth"})};
+  x.onclick=async()=>{if(x.textContent==="Excluir"){x.textContent="Confirmar";return}try{await ref.delete()}catch{$("status").textContent="Não foi possível excluir. Tente de novo."}};
+  r.append(o,x);L.append(r)}}
+
+show({nome:"Ponte das Lanternas Mortas",descricao:"Uma ponte de cordas sobre um abismo, iluminada por lanternas que se apagam sozinhas.",tipo:"Travessia",tier:1,int:"Branda",dif:10,dmg:["1d6+1","1d6+3"],esperado:3,
+impulsos:["separar o grupo","testar a coragem"],adversarios:[],habilidades:[
+{tipo:"Passiva",medo:0,nome:"Tábuas podres",texto:"Cruzar exige uma Contagem Regressiva de Progresso (4).",perguntas:"Quem construiu esta ponte, e por que a abandonou?"},
+{tipo:"Ação",medo:0,nome:"Rajada",texto:"Um personagem faz uma rolagem de reação de Agilidade. Se falhar, sofre 1d6+1 de dano físico ao bater nas cordas.",perguntas:"O que o vento carrega até vocês?"},
+{tipo:"Reação",medo:1,nome:"Escuridão súbita",texto:"Quando alguém falha com Medo, as lanternas se apagam. Todos ficam Vulneráveis até alguém reacender uma delas.",perguntas:"Que voz se ouve no escuro?"}]},true);
+
+let sample=null,ctl=null;
+const go=$("go");
+$("stop").onclick=()=>ctl&&ctl.abort();
+$("form").addEventListener("submit",async ev=>{
+ ev.preventDefault();const desc=$("local").value.trim();
+ if(!desc){$("status").textContent="Descreva o local primeiro.";$("local").focus();return}
+ if(!window.claude){copyRequest(desc);return}
+ if(!sample){$("status").textContent="A geração só funciona com esta página aberta no Claude, com sua conta conectada.";return}
+ const p=params();ctl=new AbortController();go.disabled=true;$("stop").hidden=false;$("status").textContent="Forjando o ambiente… pode levar até um minuto.";
+ try{const e=build(await sample.json(prompt(desc,p),{signal:ctl.signal,cache:false}),p);
+  if(!e)throw{code:"invalid_json"};show(e);$("status").textContent="Pronto.";if(innerWidth<761)$("sheet").scrollIntoView({behavior:"smooth"})}
+ catch(err){const c=err&&err.code;$("status").textContent=c==="cancelled"?"":c==="rate_limited"?"Limite de uso atingido. Tente mais tarde.":c==="not_granted"||c==="sampling_disabled"?"Esta página não tem permissão para usar o Claude nesta conta.":c==="refused"?"Não foi possível gerar com essa descrição. Reescreva e tente de novo.":"A geração falhou. Clique em Gerar para tentar de novo."}
+ finally{go.disabled=false;$("stop").hidden=true}
+});
+
+/* Fora do Claude não há IA embutida: o mestre leva o pedido a um chat de IA e cola a resposta aqui. */
+let pending=null,copyRequest=null;
+if(!window.claude){
+ const box=el("div"),lab=el("label","lb","Resposta da IA"),resp=el("textarea"),mount=el("button",null,"2. Montar ficha");
+ resp.id="resp";lab.htmlFor="resp";resp.placeholder="Cole aqui a resposta que a IA devolver";mount.type="button";mount.style.marginTop="8px";box.append(lab,resp,mount);
+ $("status").before(box);
+ /* Gemini: a chave é digitada por quem usa e nunca vai dentro do arquivo do site. */
+ const cfg=el("fieldset"),lg=el("legend",null,"Gerar com o Gemini");
+ const field=(id,text,type,ph)=>{const l=el("label","lb",text),i=el("input");l.htmlFor=id;i.id=id;i.type=type;i.placeholder=ph;i.autocomplete="off";i.style.cssText="width:100%;font:inherit;padding:8px;margin-bottom:8px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px";cfg.append(l,i);return i};
+ cfg.append(lg);
+ const key=field("gkey","Sua chave de API","password","Criada no Google AI Studio"),model=field("gmodel","Modelo","text","gemini-3.8-flash");
+ const keep=el("input"),kl=el("label");keep.type="checkbox";keep.id="gkeep";kl.append(keep," Lembrar a chave neste navegador");
+ cfg.append(kl,el("p","hint","A chave vai direto do seu navegador para o Google. Deixe vazia para usar o modo de copiar e colar."));
+ go.before(cfg);
+ try{key.value=localStorage.getItem("gkey")||"";model.value=localStorage.getItem("gmodel")||"";keep.checked=!!key.value}catch{}
+ const sync=()=>{const on=!!key.value.trim();go.textContent=on?"Gerar ambiente com Gemini":"1. Copiar pedido para a IA";box.hidden=on;
+  try{keep.checked&&on?localStorage.setItem("gkey",key.value.trim()):localStorage.removeItem("gkey");localStorage.setItem("gmodel",model.value.trim())}catch{}};
+ for(const i of[key,model,keep])i.addEventListener("input",sync);sync();
+ const gemini=async desc=>{
+  const p=params();ctl=new AbortController();go.disabled=true;$("stop").hidden=false;$("status").textContent="Forjando com o Gemini…";
+  try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.value.trim()||"gemini-3.8-flash")}:generateContent`,{method:"POST",signal:ctl.signal,
+     headers:{"Content-Type":"application/json","x-goog-api-key":key.value.trim()},
+     body:JSON.stringify({contents:[{parts:[{text:prompt(desc,p)}]}],generationConfig:{response_mime_type:"application/json"}})});
+   if(!r.ok){const m=await r.json().then(j=>j.error&&j.error.message,()=>"");throw new Error(r.status===429?"Limite de uso da sua chave atingido. Tente mais tarde.":`O Gemini recusou o pedido (${r.status}). ${m||"Confira a chave e o modelo."}`)}
+   const t=((await r.json()).candidates?.[0]?.content?.parts||[]).map(x=>x.thought?"":x.text||"").join("");
+   let e=null;try{e=build(JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1)),p)}catch{}
+   if(!e)throw new Error("A resposta veio incompleta. Clique em Gerar para tentar de novo.");
+   show(e);$("status").textContent="Pronto.";if(innerWidth<761)$("sheet").scrollIntoView({behavior:"smooth"})}
+  catch(err){$("status").textContent=err.name==="AbortError"?"":err instanceof TypeError?"Sem conexão com o Gemini. Verifique a internet.":err.message}
+  finally{go.disabled=false;$("stop").hidden=true}};
+ copyRequest=async desc=>{if(key.value.trim())return gemini(desc);pending=params();const t=prompt(desc,pending);
+  try{await navigator.clipboard.writeText(t);$("status").textContent="Pedido copiado. Cole num chat de IA e traga a resposta."}
+  catch{resp.value=t;resp.select();$("status").textContent="Copie o pedido selecionado, depois substitua pela resposta da IA."}};
+ mount.onclick=()=>{let e=null;try{const t=resp.value;e=build(JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1)),pending||params())}catch{}
+  if(!e){$("status").textContent="Não entendi a resposta. Cole o JSON completo que a IA devolveu.";return}
+  show(e);$("status").textContent="Pronto.";$("sheet").scrollIntoView({behavior:"smooth"})};
+ const read=()=>{try{return JSON.parse(localStorage.getItem("ambientes"))||[]}catch{return[]}};
+ const write=a=>{localStorage.setItem("ambientes",JSON.stringify(a));refresh()};
+ const refresh=()=>{saved=read().map(d=>({...d,ref:{delete:async()=>write(read().filter(x=>x.at!==d.at))}}));renderList()};
+ col={add:async d=>write([d,...read()])};refresh();
+}
+
+(async()=>{
+ if(!window.claude)return;
+ claude.use("sample").then(s=>sample=s);
+ const[db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+ const id=user&&await user.id();
+ if(!db||!id){$("list").textContent="Salvar não está disponível nesta visualização. Use Copiar texto.";return}
+ col=db.collection("data/users/"+id);
+ if(current)show(current);
+ col.onSnapshot(q=>{saved=q.docs.map(d=>({ref:col.doc(d.id),...d.data()})).filter(d=>d.env).sort((a,b)=>b.at-a.at);renderList()},()=>{$("list").textContent="Não foi possível carregar os salvos."});
+})();
+</script>
+
+</body></html>
