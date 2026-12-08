@@ -1,0 +1,18 @@
+LIGAR O BANCO DE DADOS (uma vez só)
+
+1. Crie uma conta e um projeto em supabase.com (o plano gratuito serve).
+2. No projeto, abra SQL Editor, cole o conteúdo de banco.sql e clique em Run.
+3. Em Authentication > Users, use "Add user" para criar o seu e-mail e senha
+   (marque a opção de confirmar o e-mail automaticamente).
+4. Em Authentication, nas configurações de entrada, desligue o cadastro de
+   novos usuários ("Allow new users to sign up").
+5. Copie a URL do projeto e a chave "publishable" (botão Connect ou
+   Settings > API Keys) para dentro do arquivo config.js.
+6. Envie todos os arquivos para a pasta do site.
+7. Na página de Ambientes, entre com o e-mail e a senha em cada aparelho.
+
+Os ambientes que já estavam salvos em um aparelho sobem para o banco
+na primeira vez que você entrar nele.
+
+No plano gratuito, o projeto é pausado após 1 semana sem uso. Reative
+pelo painel do Supabase.

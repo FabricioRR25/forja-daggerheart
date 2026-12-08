@@ -130,7 +130,7 @@ footer{font-size:11px;color:var(--muted)}
 </div></details>
 </section>
 <section id="card" aria-live="polite"></section>
-<div class="row"><button class="main" id="add">Adicionar ao encontro</button><button id="copy">Copiar carta</button><span class="note" id="msg" style="margin:0"></span></div>
+<div class="row"><button class="main" id="add">Adicionar ao encontro</button><button id="copy">Copiar carta</button><button id="png">Baixar imagem</button><span class="note" id="msg" style="margin:0"></span></div>
 <p class="note">Clique no nome ou no texto de uma habilidade para editar.</p>
 <p class="note" id="left"></p>
 </div>
@@ -475,6 +475,11 @@ tabs.forEach(k=>$('tab-'+k).onclick=()=>tabs.forEach(j=>{$('tab-'+j).setAttribut
 fetch('srd.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
  lib=d.map(m=>{const o=parse(m.t),num=parseCR(m.c);return{...m,num,tier:tierOfCR(num),role:suggest(o)[0],al:alignsOf(m.t.split('\n')[1])}}).sort((a,b)=>a.n.localeCompare(b.n,'pt'));filter()
 }).catch(()=>{$('count').textContent='Não consegui carregar o bestiário. Recarregue a página; colar fichas continua funcionando.'});
+</script>
+<script src="imagem.js"></script>
+<script>
+$('png').onclick=()=>baixarPNG(res.name,`Tier ${res.tier} · ${TYPES[res.type][0]} · ${costOf(res.type)} ${costOf(res.type)>1?'pontos':'ponto'} de batalha`,
+ [...lines(res).map(t=>({texto:t})),{linha:1},...res.features.map(f=>({titulo:`${f.name} · ${f.kind}`,texto:f.text}))]);
 </script>
 </body>
 </html>
