@@ -275,7 +275,7 @@ function gerar() {
   const env = envAtual(), titulo = env ? env.nome : (o.tipo === "caverna" ? "Caverna" : "Masmorra");
   atual = { m, o, titulo }; desc = null;
   $("titulo").textContent = titulo; $("info").textContent = `${m.salas.length} ${m.tipo === "caverna" ? "áreas" : "salas"} · semente ${o.semente}`;
-  desenhar($("cv"), m, o, titulo);
+  desenhar($("cv"), m, o, titulo); { const cv = $("cv"); cv.classList.remove("novo"); void cv.offsetWidth; cv.classList.add("novo"); }
   if (env) { desc = descLocal(env); $("status").textContent = temChave() ? "" : "Legenda montada com o ambiente. Para textos mais ricos, salve a chave do Gemini (página Ambientes) ou use o botão abaixo."; }
   else $("status").textContent = "";
   legenda(); if (env && temChave()) descrever(true);
@@ -401,9 +401,9 @@ $("mount").onclick = () => { $("status").textContent = aplicar($("resp").value) 
 
 $("gerar").onclick = gerar;
 $("png").onclick = () => { if (!atual) return; $("cv").toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `mapa-${plain(atual.titulo).replace(/[^a-z0-9]+/g, "-")}-${atual.o.semente}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }); };
-$("copiar").onclick = async () => { if (!atual) return; try { await navigator.clipboard.writeText(atual.o.semente); $("copiar").textContent = "Copiada"; } catch { $("seed").value = atual.o.semente; $("seed").select(); } };
+$("copiar").onclick = async () => { if (!atual) return; try { await navigator.clipboard.writeText(atual.o.semente); $("copiar").textContent = "Copiada"; Toast.sucesso("Semente copiada.", "copy"); } catch { $("seed").value = atual.o.semente; $("seed").select(); } };
 $("copiaLeg").onclick = async () => {
   if (!atual) return; const t = [atual.titulo, desc && desc.titulo || "", ...atual.m.salas.map(s => { const d = desc && desc.get(s.n); return `${s.n}. ${d && d.nome || "Área " + s.n} (${resumo(s)})${d ? `\n   ${d.descricao}${d.inimigos.length ? `\n   Inimigos: ${d.inimigos.join(", ")}` : ""}${d.segredo ? `\n   Segredo: ${d.segredo}` : ""}` : ""}`; })].filter(Boolean).join("\n");
-  try { await navigator.clipboard.writeText(t); $("copiaLeg").textContent = "Copiada"; } catch { $("resp").value = t; $("manual").hidden = false; $("resp").select(); }
+  try { await navigator.clipboard.writeText(t); $("copiaLeg").textContent = "Copiada"; Toast.sucesso("Legenda copiada.", "copy"); } catch { $("resp").value = t; $("manual").hidden = false; $("resp").select(); }
 };
 gerar();

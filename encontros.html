@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Encontros Aleatórios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=12">
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html" aria-current="page">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html">Mapas</a></nav></div></header>
@@ -243,15 +243,15 @@ function narrar(row, s, box) {
   let has = false; try { has = !!localStorage.getItem("gkey"); } catch {}
   if (!has) { note.textContent = "Para reescrever a cena com o Gemini, salve sua chave em Ambientes (marque “Lembrar a chave neste navegador”)."; box.append(note); return; }
   b.onclick = async () => {
-    b.disabled = true; note.textContent = "Escrevendo a cena…"; ctl = new AbortController();
+    b.disabled = true; note.textContent = "Escrevendo a cena…"; Toast.de(note.textContent, "narrar"); ctl = new AbortController();
     const quem = row.kind === "event" ? `Evento sem combate: ${row.t}.` : `Adversários: ${label(row)}.`;
     const prompt = `Você é mestre de Daggerheart. Escreva, em português do Brasil, de 3 a 5 frases, a cena de um encontro aleatório durante a viagem do grupo.
 Terreno: ${AMB[s.terreno]}. Tier ${s.tier}.${env ? `\nAmbiente: ${env.nome}. ${env.descricao || ""}` : ""}
 ${quem}
 Rascunho do que ocorre: ${row.d}
 Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou gancho para os jogadores. Não invente regras nem números. Responda só com o texto da cena.`;
-    try { row.d = await Forja.ask(prompt, ctl.signal); note.textContent = "Cena reescrita pelo Gemini."; Cond.enfeitar(Object.assign(box.querySelector(".scene"), { textContent: row.d })); render(Forja.pool(MON, s.terreno, s.tier).widened); }
-    catch (e) { note.textContent = e.message === "sem chave" ? "Salve a chave em Ambientes." : e instanceof TypeError ? "Sem conexão com o Gemini." : e.message; }
+    try { row.d = await Forja.ask(prompt, ctl.signal); note.textContent = "Cena reescrita pelo Gemini."; Toast.de(note.textContent, "narrar"); Cond.enfeitar(Object.assign(box.querySelector(".scene"), { textContent: row.d })); render(Forja.pool(MON, s.terreno, s.tier).widened); }
+    catch (e) { note.textContent = e.message === "sem chave" ? "Salve a chave em Ambientes." : e instanceof TypeError ? "Sem conexão com o Gemini." : e.message; Toast.de(note.textContent, "narrar"); }
     b.disabled = false;
   };
   box.append(b, note);
@@ -266,7 +266,7 @@ $("roll").onclick = () => {
   const tr = $("table").querySelector("tr.hit"); if (tr && innerWidth < 921) tr.scrollIntoView({ block: "nearest", behavior: "smooth" });
 };
 $("again").onclick = generate;
-$("copy").onclick = async () => { try { await navigator.clipboard.writeText(last); $("copy").textContent = "Copiado"; setTimeout(() => $("copy").textContent = "Copiar", 1500); } catch { const b = el("textarea"); b.value = last; $("table").after(b); b.select(); } };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(last); $("copy").textContent = "Copiado"; Toast.sucesso("Tabela copiada.", "copy"); setTimeout(() => $("copy").textContent = "Copiar", 1500); } catch { const b = el("textarea"); b.value = last; $("table").after(b); b.select(); } };
 $("png").onclick = () => { const s = settings(); baixarPNG("Encontros " + (env ? env.nome : AMB[s.terreno]), `Tier ${s.tier} · d${s.faces}`, rows.flatMap((r, i) => [{ titulo: `${i + 1}`, texto: `${label(r)}${r.kind === "event" ? "" : `  (${pts(r, s.pcs)} pts)`}` }, { texto: r.d, italico: 1, cor: "cinza" }])); };
 
 /* ---------- ambientes salvos ---------- */
@@ -292,7 +292,8 @@ for (const id of ["nmin", "nmax"]) $(id).addEventListener("change", () => { if (
 $("pcs").addEventListener("change", () => { if (MON.length) render(Forja.pool(MON, settings().terreno, settings().tier).widened); });
 $("tierHint").textContent = TIERS[1]; $("evtHint").textContent = EVT_HINT[1];
 $("title").textContent = "Carregando o bestiário…";
-Forja.load().then(l => { MON = l; generate(); }).catch(() => { $("title").textContent = "Não consegui carregar o bestiário (srd.js). Confira se srd.js e dh.js estão na mesma pasta do site."; });
+Forja.load().then(l => { MON = l; generate(); }).catch(() => { $("title").textContent = "Não consegui carregar o bestiário (srd.js). Confira se srd.js e dh.js estão na mesma pasta do site."; Toast.erro("Não consegui carregar o bestiário. Confira se srd.js e dh.js estão na pasta do site.", "bestiario"); });
 </script>
+<script src="ui.js?v=1"></script>
 </body>
 </html>

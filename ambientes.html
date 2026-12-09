@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forja de Ambientes</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=12">
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html" aria-current="page">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html">Mapas</a></nav></div></header>
@@ -352,16 +352,16 @@ function show(env, example) {
   const fear = env.habilidades.reduce((n, h) => n + h.medo, 0), c = el("div", null, "balance");
   c.append(el("b", "Balanceamento: "), `Dificuldade ${t.dif} · dano ${t.dmg[0]} / ${t.dmg[1]} · ${env.habilidades.length} habilidades · ${fear} de Medo no total.`);
   if (env.habilidades.length < env.esperado) c.append(el("div", `Vieram menos habilidades que as ${env.esperado} previstas. Gere de novo.`, "warn"));
-  if (flash) { c.append(el("div", flash)); flash = ""; }
+  if (flash) { c.append(el("div", flash)); Toast.info(flash, "flash"); flash = ""; }
   body.append(c);
   if (!example) {
     const act = el("div", null, "actions"), cp = el("button", "Copiar texto"), im = el("button", "Baixar imagem"), sv = el("button", curItem ? "Salvar alterações" : "Salvar", "main");
     cp.type = im.type = sv.type = "button";
-    cp.onclick = async () => { const x = asText(env); try { await navigator.clipboard.writeText(x); cp.textContent = "Copiado"; } catch { let b = $("copybox"); if (!b) { b = document.createElement("textarea"); b.id = "copybox"; body.append(b); } b.value = x; b.select(); } };
+    cp.onclick = async () => { const x = asText(env); try { await navigator.clipboard.writeText(x); cp.textContent = "Copiado"; Toast.sucesso("Ambiente copiado.", "copy"); } catch { let b = $("copybox"); if (!b) { b = document.createElement("textarea"); b.id = "copybox"; body.append(b); } b.value = x; b.select(); } };
     im.onclick = () => baixarPNG(env.nome, `Tier ${env.tier} · ${env.cena} · ${AMB[env.terreno] || ""} · intensidade ${env.int.toLowerCase()}`,
       [{ texto: env.descricao, italico: 1, cor: "cinza" }, { texto: `Impulsos: ${env.impulsos.join(", ")}\nDificuldade: ${t.dif}\nAdversários em potencial: ${env.adversarios.map(advName).join(", ") || "à escolha do mestre"}` },
        ...env.habilidades.flatMap(h => [{ linha: 1 }, { titulo: `${h.nome} · ${h.tipo}${h.medo ? ` · Gaste ${h.medo} Medo` : ""}`, texto: fix(h.texto) }, { texto: fix(h.perguntas), italico: 1, cor: "cinza" }])]);
-    sv.onclick = async () => { sv.disabled = true; try { await store.add(JSON.parse(JSON.stringify(env))); if (curItem) { const old = curItem; curItem = null; await old.remove().catch(() => {}); } sv.textContent = "Salvo"; } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Copie o texto para não perder."; } };
+    sv.onclick = async () => { sv.disabled = true; try { await store.add(JSON.parse(JSON.stringify(env))); if (curItem) { const old = curItem; curItem = null; await old.remove().catch(() => {}); } sv.textContent = "Salvo"; Toast.sucesso("Ambiente salvo.", "save"); } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Copie o texto para não perder."; } };
     act.append(sv, cp, im); body.append(act);
   }
   a.append(top, body);
@@ -436,5 +436,6 @@ exemplo();
 Forja.load().then(l => { MON = l; if (cur && cur.nome === "Ponte das Lanternas Mortas") exemplo(); })
   .catch(() => { $("status").textContent = "Não consegui carregar o bestiário (srd.js). Confira se os arquivos srd.js e dh.js estão na mesma pasta do site."; });
 </script>
+<script src="ui.js?v=1"></script>
 </body>
 </html>
