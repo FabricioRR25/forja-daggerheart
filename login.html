@@ -9,7 +9,7 @@
 <style>
 body{min-height:100dvh;display:grid;place-items:center;padding:24px}
 .portal{width:100%;max-width:380px;text-align:center}
-.portal-brand{display:flex;align-items:center;justify-content:center;gap:10px;font:800 24px/1 var(--serif);color:var(--accent);margin-bottom:6px}
+.portal-brand{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font:800 24px/1 var(--serif);color:var(--accent);margin-bottom:6px}
 .portal-brand svg{width:26px;height:26px;flex:none}
 .portal p.tag{color:var(--muted);margin:0 0 22px}
 .portal form{display:grid;gap:14px;text-align:left}
@@ -19,8 +19,8 @@ body{min-height:100dvh;display:grid;place-items:center;padding:24px}
 </style>
 </head>
 <body>
-<div class="portal panel field">
-<span class="portal-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</span>
+<main class="portal panel field">
+<h1 class="portal-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</h1>
 <p class="tag">Monstros e ambientes de Daggerheart, forjados a partir do D&amp;D.</p>
 <p id="msg" class="note" role="status"></p>
 <form id="f">
@@ -31,11 +31,12 @@ body{min-height:100dvh;display:grid;place-items:center;padding:24px}
 <div class="or">ou</div>
 <button id="semconta" type="button" style="width:100%">Continuar sem conta</button>
 <p class="hint">Sem conta, o que você salvar fica só neste aparelho. Entrando, tudo aparece em qualquer aparelho com a mesma conta.</p>
-</div>
+</main>
 <script src="config.js?v=4"></script>
 <script>
 const $ = id => document.getElementById(id);
-const next = new URLSearchParams(location.search).get("next") || "index.html";
+const nextRaw = new URLSearchParams(location.search).get("next") || "";
+const next = /^[a-z]+\.html$/.test(nextRaw) ? nextRaw : "index.html";
 const cfg = window.FORJA_DB || {};
 const url = (cfg.url || "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const on = !!(url && cfg.key);

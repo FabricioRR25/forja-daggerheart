@@ -3,7 +3,7 @@ const Forja = {
   AMB: { floresta: "Floresta", planicie: "Planície", colina: "Colina", montanha: "Montanha", pantano: "Pântano", deserto: "Deserto", artico: "Ártico", costa: "Costa", agua: "Aquático", subterraneo: "Subterrâneo", cidade: "Cidade", ruinas: "Ruínas e masmorras", planos: "Outros planos" },
   ROLES: { standard: "Padrão", bruiser: "Brutamontes", skulk: "Furtivo", ranged: "À Distância", solo: "Solo", leader: "Líder", support: "Suporte", horde: "Horda", minion: "Lacaio", social: "Social" },
   POINTS: { standard: 2, bruiser: 4, skulk: 2, ranged: 2, solo: 5, leader: 3, support: 1, horde: 2, minion: 1, social: 1 },
-  tierOfCR: c => { const n = /\//.test(c) ? eval(c) : parseFloat(c); return n <= 2 ? 1 : n <= 7 ? 2 : n <= 14 ? 3 : 4; },
+  tierOfCR: c => { const n = /\//.test(c) ? c.split("/").reduce((a, b) => parseFloat(a) / parseFloat(b)) : parseFloat(c); return n <= 2 ? 1 : n <= 7 ? 2 : n <= 14 ? 3 : 4; },
   plain: s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(),
   /* bestiário do SRD 5.1 (srd.js) mais os adversários oficiais do Daggerheart (dh.js), já com o tier de cada um */
   async load() {

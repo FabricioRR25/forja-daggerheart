@@ -15,7 +15,7 @@
 <div class="cols">
 <section aria-label="Escolher monstro">
 <h2><i>1</i> Escolha o monstro</h2>
-<div class="tabs" role="tablist"><button role="tab" id="tab-lib" aria-controls="pane-lib" aria-selected="true">Bestiário</button><button role="tab" id="tab-paste" aria-controls="pane-paste" aria-selected="false">Colar minha ficha</button></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tab-lib" aria-controls="pane-lib" aria-selected="true">Bestiário</button><button type="button" role="tab" id="tab-paste" aria-controls="pane-paste" aria-selected="false">Colar minha ficha</button></div>
 <div id="pane-lib" role="tabpanel" aria-labelledby="tab-lib">
 <input id="fq" type="search" placeholder="Buscar por nome: dragão, goblin…" aria-label="Buscar por nome">
 <div class="grid three">
@@ -33,14 +33,14 @@
 <label>ND máximo<select id="fmax"></select></label>
 </div></details>
 </div>
-<div class="row between"><b id="count" aria-live="polite">Carregando o bestiário…</b><span><button id="reset">Limpar filtros</button> <button id="all">Copiar todas</button></span></div>
+<div class="row between"><b id="count" aria-live="polite">Carregando o bestiário…</b><span><button type="button" id="reset">Limpar filtros</button> <button type="button" id="all">Copiar todas</button></span></div>
 <ul id="lib" class="lib"></ul>
 <textarea id="bulk" aria-label="Fichas de Daggerheart filtradas" hidden></textarea>
 <p class="note">Monstros do SRD 5.1. Os ambientes são uma sugestão deste app, não a lista oficial dos livros.</p>
 </div>
 <div id="pane-paste" role="tabpanel" aria-labelledby="tab-paste" hidden>
 <textarea id="src" aria-label="Texto da ficha" spellcheck="false"></textarea>
-<div class="row"><button class="main" id="go">Converter ficha</button><button id="clear">Limpar</button></div>
+<div class="row"><button type="button" class="main" id="go">Converter ficha</button><button type="button" id="clear">Limpar</button></div>
 <p class="note">A carta atualiza sozinha: cole uma ficha por vez, em português ou inglês. O texto inicial é um exemplo inventado.</p>
 </div>
 </section>
@@ -55,8 +55,8 @@
 <div class="note" id="why" aria-live="polite"></div>
 <details><summary>Corrigir valores lidos da ficha</summary>
 <div class="grid three">
-<label>Nome<input id="name"></label>
-<label>ND (CR)<input id="cr"></label>
+<label>Nome<input type="text" id="name"></label>
+<label>ND (CR)<input type="text" id="cr"></label>
 <label>CA<input id="ac" type="number"></label>
 <label>PV<input id="hp" type="number"></label>
 <label>Bônus de ataque<input id="atk" type="number"></label>
@@ -64,7 +64,7 @@
 </div></details>
 </section>
 <section id="card" aria-live="polite"></section>
-<div class="row"><button class="main" id="add">Adicionar ao encontro</button><button id="copy">Copiar carta</button><button id="png">Baixar imagem</button><span class="note" id="msg" style="margin:0"></span></div>
+<div class="row"><button type="button" class="main" id="add">Adicionar ao encontro</button><button type="button" id="copy">Copiar carta</button><button type="button" id="png">Baixar imagem</button><span class="note" id="msg" style="margin:0"></span></div>
 <p class="note">Clique no nome ou no texto de uma habilidade para editar.</p>
 <p class="note" id="left"></p>
 </div>
