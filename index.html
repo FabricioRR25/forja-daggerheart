@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forja de Adversários</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
-<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html" aria-current="page">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a></nav></div></header>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html" aria-current="page">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a></nav></div></header>
 <main>
 <header><div><h1>Forja de Adversários</h1><p>Escolha um monstro de D&amp;D, confira a carta de Daggerheart e monte o encontro.</p></div><a id="chip" class="chip" href="#encontro">Encontro</a></header>
 <div class="cols">
@@ -137,6 +137,7 @@ function editable(e,set){e.contentEditable='true';e.spellcheck=false;e.oninput=(
 function draw(){
  const c=$('card');c.innerHTML='';
  c.append(editable(el('h3',res.name),v=>res.name=v),el('div',`Tier ${res.tier} · ${TYPES[res.type][0]} · ${costOf(res.type)} ${costOf(res.type)>1?'pontos':'ponto'} de batalha`,'sub'));
+ if(res.desc)c.append(el('p',res.desc,'desc'));
  const s=el('div',null,'stats');lines(res).forEach(l=>s.append(el('div',l)));c.append(s,el('div','Habilidades','sub'));
  res.features.forEach((f,i)=>{const row=el('div',null,'feat'),d=el('div'),x=el('button','×','x');d.append(el('b',`${f.name} · ${f.kind}. `),editable(el('span',f.text),v=>f.text=v));x.setAttribute('aria-label','Remover '+f.name);x.onclick=()=>{res.features.splice(i,1);draw()};row.append(d,x);c.append(row)});
  if(!res.features.length)c.append(el('p','Sem habilidades especiais.'));

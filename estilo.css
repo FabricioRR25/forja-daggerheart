@@ -249,3 +249,13 @@ button.lapis:hover,button.lapis:focus-visible{color:var(--accent);background:var
 .editor .eacts{display:flex;gap:8px;flex-wrap:wrap}
 .etit{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .efeat>button{margin-top:8px}
+
+/* inimigos gerados */
+.envcard{border-top:1px solid var(--line);padding:16px 0 4px;margin-top:6px}
+.envcard:first-child{border-top:0;padding-top:0}
+.envcard h3{margin:0 0 2px;outline-offset:3px}
+.envcard .ctl{display:flex;gap:8px;margin:8px 0}
+.envcard .ctl select{min-height:34px;padding:5px 9px;width:auto;flex:1 1 0}
+.envcard [contenteditable]:focus{outline:2px solid var(--accent);border-radius:4px}
+a.btnlink{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);font:600 14px var(--ui);text-decoration:none}
+#todos{align-items:center;margin-top:18px}

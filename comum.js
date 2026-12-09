@@ -42,7 +42,7 @@ const Forja = {
     return ((await r.json()).candidates?.[0]?.content?.parts || []).map(x => x.thought ? "" : x.text || "").join("").trim();
   },
   topo(atual) {
-    const l = [["index.html", "Adversários"], ["ambientes.html", "Ambientes"], ["encontros.html", "Encontros"]];
+    const l = [["index.html", "Adversários"], ["ambientes.html", "Ambientes"], ["encontros.html", "Encontros"], ["inimigos.html", "Inimigos"]];
     return `<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas">${l.map(([h, t]) => `<a href="${h}"${h === atual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav></div></header>`;
   }
 };

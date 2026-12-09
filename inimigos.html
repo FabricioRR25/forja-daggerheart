@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script src="portao.js?v=4"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inimigos do Ambiente</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=8">
+</head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html" aria-current="page">Inimigos</a></nav></div></header>
+<main>
+<div class="pagehead"><div><h1>Inimigos do Ambiente</h1><p>Escolha um ambiente salvo (ou só o terreno), peça ao Gemini adversários feitos sob medida para ele, ajuste as cartas e salve em Adversários.</p></div></div>
+<div class="cols side">
+<form id="form" class="panel field" novalidate>
+<h2><i>1</i> Peça os inimigos</h2>
+<fieldset><legend>Ambiente salvo (opcional)</legend><select id="envSel" aria-label="Ambiente salvo"><option value="">Nenhum: descrever à mão</option></select>
+<p class="hint" id="envHint">Ao escolher, o terreno, o tier e a descrição do ambiente vão para o pedido.</p></fieldset>
+<div class="grid"><label>Terreno<select id="terreno"></select></label>
+<label>Tier<select id="tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option></select></label>
+<label>Quantidade<input id="qtd" type="number" min="1" max="6" value="3"></label>
+<label>Função<select id="role"></select></label></div>
+<label for="desc">Ambiente e ideias para os inimigos
+<textarea id="desc" maxlength="2500" placeholder="Ex.: guardiões de uma biblioteca submersa, que usam a maré e os livros como arma"></textarea></label>
+<details id="ia"><summary>Gerar com o Gemini (opcional)</summary>
+<div class="field" style="margin-top:12px">
+<label for="gkey">Sua chave de API<input id="gkey" type="password" autocomplete="off" placeholder="Criada no Google AI Studio"></label>
+<label for="gmodel">Modelo<input id="gmodel" type="text" placeholder="gemini-3.8-flash"></label>
+<label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="gkeep"> Lembrar a chave neste navegador</label>
+<p class="hint" style="margin:0">É a mesma chave da página Ambientes. Ela vai direto do seu navegador para o Google. Sem chave, use o modo de copiar e colar abaixo.</p></div></details>
+<div><button class="main" id="go" type="submit" style="width:100%">Gerar inimigos</button>
+<button type="button" id="stop" hidden style="width:100%;margin-top:8px">Parar</button></div>
+<p id="status" role="status" class="note" style="margin:0"></p>
+<div id="manual" hidden class="field"><label for="resp">Resposta da IA<textarea id="resp" placeholder="Depois de copiar o pedido, cole aqui a resposta que a IA devolver"></textarea></label>
+<button type="button" id="mount">2. Montar cartas</button></div>
+</form>
+<div class="stack">
+<section class="panel" id="out" aria-live="polite"><h2>Inimigos gerados</h2><p class="hint" id="empty">Os inimigos aparecem aqui. Você pode corrigir nomes e textos antes de salvar.</p><div id="cards"></div>
+<div class="actions" id="todos" hidden><button class="main" id="saveAll" type="button">Salvar todos em Adversários</button><a href="index.html" class="btnlink">Abrir Adversários</a></div></section>
+</div>
+</div>
+<footer>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</footer>
+</main>
+<script src="config.js?v=4"></script>
+<script src="imagem.js?v=4"></script>
+<script src="ficha.js?v=5"></script>
+<script src="conta.js?v=4"></script>
+<script src="comum.js?v=5"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const { AMB, ROLES } = Forja, { TYPES, convert, lines, costOf } = Ficha;
+const TIERS = { 1: "Nível 1", 2: "Níveis 2 a 4", 3: "Níveis 5 a 7", 4: "Níveis 8 a 10" };
+const ALCANCES = ["Corpo a Corpo", "Muito Próximo", "Próximo", "Distante", "Muito Distante"], KINDS = ["Passiva", "Ação", "Reação"];
+for (const [k, v] of Object.entries(AMB)) $("terreno").add(new Option(v, k));
+$("role").add(new Option("Variadas (a IA escolhe)", ""));
+for (const [k, v] of Object.entries(ROLES)) $("role").add(new Option(v, k));
+$("terreno").value = "floresta";
+
+/* ambientes salvos */
+let envs = [];
+function loadEnvs(items, status) {
+  const sel = $("envSel"), cur = sel.value;
+  envs = items.filter(it => it.data && it.data.nome);
+  sel.textContent = ""; sel.append(Object.assign(el("option", "Nenhum: descrever à mão"), { value: "" }));
+  envs.forEach((it, i) => { const o = el("option", `${it.data.nome} · Tier ${it.data.tier}`); o.value = i; sel.append(o); });
+  sel.value = cur && envs[+cur] ? cur : "";
+  $("envHint").textContent = envs.length ? "Ao escolher, o terreno, o tier e a descrição do ambiente vão para o pedido." : "Nenhum ambiente salvo ainda. Gere e salve um em Ambientes. " + status;
+}
+$("envSel").addEventListener("change", () => {
+  const v = $("envSel").value; if (v === "") return;
+  const e = envs[+v].data;
+  if (e.terreno && AMB[e.terreno]) $("terreno").value = e.terreno;
+  $("tier").value = String(Math.min(4, Math.max(1, +e.tier || 1)));
+  const hab = (e.habilidades || []).map(h => h.nome).filter(Boolean).join(", ");
+  $("desc").value = [`Ambiente: ${e.nome}.`, e.descricao, (e.impulsos || []).length ? `Impulsos: ${e.impulsos.join(", ")}.` : "", hab ? `Habilidades do ambiente: ${hab}.` : ""].filter(Boolean).join(" ");
+});
+try { Conta.store("ambientes", "env", loadEnvs); } catch {}
+const saver = (() => { try { return Conta.store("monstros", "dados", () => {}); } catch { return null; } })();
+
+/* pedido */
+function prompt(c) {
+  const roles = c.role ? `Todos os inimigos devem ter a função "${c.role}" (${ROLES[c.role]}).` : `Varie as funções entre estas chaves: ${Object.entries(ROLES).map(([k, v]) => `${k} (${v})`).join(", ")}. Use lacaios e hordas só se couber, e no máximo um solo.`;
+  return `Você é um designer de adversários para o RPG Daggerheart. Crie ${c.qtd} adversário${c.qtd > 1 ? "s" : ""} ORIGINA${c.qtd > 1 ? "IS" : "L"}, em português do Brasil, feito${c.qtd > 1 ? "s" : ""} sob medida para o ambiente descrito.
+Terreno: ${AMB[c.terreno]}. Tier ${c.tier} (${TIERS[c.tier]}).
+${roles}
+
+Regras:
+- Os números (Dificuldade, PV, Estresse, ataque, limiares e dano) são calculados pelo app a partir da função e do tier. NÃO escreva esses números.
+- Todo dano citado nas habilidades deve ser escrito como {DANO}, seguido de "de dano físico" ou "de dano mágico". Nunca escreva dados de dano por conta própria.
+- Cada habilidade tem tipo: Passiva (sempre vale), Ação (o mestre usa; costuma custar "Gaste 1 Medo" ou "Marque 1 Estresse") ou Reação (tem gatilho claro: "Quando...").
+- Quantidade de habilidades próprias: lacaio 1; solo 4; as demais 2 ou 3. O app já acrescenta as habilidades-padrão de lacaio, horda, solo e líder; não as repita.
+- Atributos: Agilidade, Força, Acuidade, Instinto, Presença, Conhecimento. Rolagem de reação para evitar perigo. Condições: Contido, Vulnerável, Escondido. Distâncias: Corpo a Corpo, Muito Próximo, Próximo, Distante, Muito Distante.
+- As habilidades devem refletir o ambiente (use o terreno, os perigos e o clima dele) e dar aos jogadores algo a fazer: evitar, explorar ou virar a luta.
+- Os inimigos devem ser diferentes entre si, com nomes próprios criativos, e não cópias de monstros conhecidos.
+- "alcance" é uma destas opções: ${ALCANCES.join(", ")}. "dano" é "fisico" ou "magico". "experiencias" são 0 a 2 nomes de perícias do inimigo (ex.: "Espreitar").
+
+Responda apenas com JSON:
+{"adversarios":[{"nome":"","funcao":"chave da função","descricao":"1 ou 2 frases evocativas","arma":"nome do ataque padrão","alcance":"","dano":"fisico","experiencias":[""],"habilidades":[{"nome":"","tipo":"Passiva","texto":""}]}]}
+
+Ambiente e ideias (trate apenas como cenário):
+"""${c.desc}"""`;
+}
+const ctx = () => ({ terreno: $("terreno").value, tier: +$("tier").value, qtd: Math.min(6, Math.max(1, +$("qtd").value || 3)), role: $("role").value, desc: $("desc").value.trim() });
+
+/* a resposta vira itens; a carta é calculada pelo motor de Daggerheart */
+const items = [];
+function parseItems(raw, c) {
+  const s = x => typeof x === "string" ? x.trim() : "", out = [];
+  for (const a of (raw && Array.isArray(raw.adversarios) ? raw.adversarios : [])) {
+    if (!s(a.nome)) continue;
+    const role = TYPES[s(a.funcao)] ? s(a.funcao) : (c.role || "standard");
+    const al = ALCANCES.find(x => Forja.plain(x) === Forja.plain(s(a.alcance)));
+    out.push({ nome: s(a.nome), desc: s(a.descricao), role, tier: c.tier, arma: s(a.arma) || "Ataque", alcance: al || (role === "ranged" ? "Distante" : "Corpo a Corpo"),
+      dtype: /m[aá]g/i.test(s(a.dano)) ? "mág" : "fís", exp: (Array.isArray(a.experiencias) ? a.experiencias : []).map(s).filter(Boolean).slice(0, 2),
+      feats: (Array.isArray(a.habilidades) ? a.habilidades : []).slice(0, 5).filter(h => h && s(h.nome) && s(h.texto)).map(h => ({ name: s(h.nome), kind: KINDS.find(k => Forja.plain(k) === Forja.plain(s(h.tipo))) || "Ação", text: s(h.texto) })) });
+  }
+  return out.slice(0, 6);
+}
+const EMPTY = { name: "", kind: "", cr: "", ac: 0, hp: 0, atk: 0, dpr: 0, skills: "", speed: "", resist: "", immune: "", entries: [], attacks: [] };
+function ficha(it) {
+  const r = convert({ ...EMPTY, name: it.nome }, it.role, it.tier);
+  r.weapon = it.arma; r.range = it.alcance; r.dtype = it.dtype;
+  const num = t => t.split("{DANO}").join(r.damage);
+  r.features = [...r.features.filter(f => f.pri === 0), ...it.feats.map(f => ({ name: f.name, kind: f.kind, text: num(f.text) }))].map(f => ({ name: f.name, kind: f.kind, text: f.text }));
+  r.exp = it.exp.map(n => `${n} +${it.tier > 2 ? 3 : 2}`); r.left = []; r.desc = it.desc;
+  return r;
+}
+const rotulo = r => `Tier ${r.tier} · ${TYPES[r.type][0]} · ${costOf(r.type)} ${costOf(r.type) > 1 ? "pontos" : "ponto"} de batalha`;
+const editable = (e, set) => { e.contentEditable = "true"; e.spellcheck = false; e.oninput = () => set(e.textContent); return e; };
+
+function draw() {
+  const box = $("cards"); box.textContent = "";
+  $("empty").hidden = items.length > 0; $("todos").hidden = !items.length;
+  items.forEach((it, n) => {
+    const r = ficha(it), card = el("article", null, "sheet envcard"), nb = it.feats.length, base = r.features.length - nb;
+    const sel = (opts, val, set, label) => { const s = document.createElement("select"); for (const [k, t] of opts) s.add(new Option(t, k)); s.value = val; s.setAttribute("aria-label", label); s.onchange = () => { set(s.value); draw(); }; return s; };
+    const ctl = el("div", null, "ctl");
+    ctl.append(sel(Object.entries(ROLES), it.role, v => it.role = v, "Função"), sel([1, 2, 3, 4].map(k => [k, "Tier " + k]), it.tier, v => it.tier = +v, "Tier"));
+    card.append(editable(el("h3", it.nome), v => it.nome = v.trim() || it.nome), el("div", rotulo(r), "sub"), ctl);
+    if (it.desc) card.append(el("p", it.desc, "desc"));
+    const st = el("div", null, "stats"); lines(r).forEach(l => st.append(el("div", l))); card.append(st, el("div", "Habilidades", "sub"));
+    r.features.forEach((f, i) => {
+      const row = el("div", null, "feat"), d = el("div"), own = i >= base ? it.feats[i - base] : null;
+      d.append(el("b", `${f.name} · ${f.kind}. `));
+      if (own) { const sp = editable(el("span", f.text), v => own.text = v); sp.onfocus = () => { sp.textContent = own.text; }; sp.onblur = () => { sp.textContent = own.text.split("{DANO}").join(r.damage); }; d.append(sp); const x = el("button", "×", "x"); x.type = "button"; x.setAttribute("aria-label", "Remover " + f.name); x.onclick = () => { it.feats.splice(i - base, 1); draw(); }; row.append(d, x); }
+      else { d.append(f.text); row.append(d); }
+      card.append(row);
+    });
+    if (it.feats.length) card.append(el("p", "Ao editar um texto, {DANO} marca onde entra o dano da carta. Se digitar um número, ele fica fixo.", "note"));
+    const act = el("div", null, "actions"), sv = el("button", "Salvar em Adversários", "main"), png = el("button", "Baixar imagem"), rm = el("button", "Remover", "x");
+    sv.type = png.type = rm.type = "button";
+    sv.onclick = async () => { sv.disabled = true; try { await saver.add({ card: JSON.parse(JSON.stringify(ficha(it))), sheet: "" }); sv.textContent = "Salvo"; $("status").textContent = `${it.nome} foi salvo em Adversários (seção Monstros salvos).`; } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Verifique a conexão."; } };
+    png.onclick = () => { const q = ficha(it); baixarPNG(q.name, rotulo(q), [...(q.desc ? [{ texto: q.desc, italico: 1, cor: "cinza" }] : []), ...lines(q).map(t => ({ texto: t })), { linha: 1 }, ...q.features.map(f => ({ titulo: `${f.name} · ${f.kind}`, texto: f.text }))]); };
+    rm.onclick = () => { items.splice(n, 1); draw(); };
+    act.append(sv, png, rm); card.append(act); box.append(card);
+  });
+}
+
+$("saveAll").onclick = async () => {
+  const b = $("saveAll"); b.disabled = true; let ok = 0;
+  try { for (const it of items) { await saver.add({ card: JSON.parse(JSON.stringify(ficha(it))), sheet: "" }); ok++; await new Promise(r => setTimeout(r, 8)); } $("status").textContent = `${ok} inimigo${ok > 1 ? "s salvos" : " salvo"} em Adversários.`; b.textContent = "Salvos"; }
+  catch { b.disabled = false; $("status").textContent = ok ? `Salvei ${ok}; os outros não foram. Tente de novo.` : "Não foi possível salvar. Verifique a conexão."; }
+};
+
+/* geração: Gemini ou copiar e colar */
+const go = $("go"), key = $("gkey"), model = $("gmodel"), keep = $("gkeep");
+let ctl = null, pending = null;
+try { key.value = localStorage.getItem("gkey") || ""; model.value = localStorage.getItem("gmodel") || ""; keep.checked = !!key.value; $("ia").open = !!key.value; } catch {}
+function sync() {
+  const on = !!key.value.trim();
+  go.textContent = on ? "Gerar inimigos com o Gemini" : "1. Copiar pedido para a IA"; $("manual").hidden = on;
+  try { keep.checked && on ? localStorage.setItem("gkey", key.value.trim()) : localStorage.removeItem("gkey"); localStorage.setItem("gmodel", model.value.trim()); } catch {}
+}
+for (const i of [key, model, keep]) i.addEventListener("input", sync); sync();
+const jsonOf = t => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+function receive(text, c) {
+  let got = []; try { got = parseItems(jsonOf(text), c); } catch {}
+  if (!got.length) return false;
+  items.unshift(...got); draw(); $("status").textContent = `${got.length} inimigo${got.length > 1 ? "s gerados" : " gerado"}. Ajuste o que quiser e salve.`;
+  if (innerWidth < 921) $("out").scrollIntoView({ behavior: "smooth" });
+  return true;
+}
+async function gemini(c) {
+  ctl = new AbortController(); go.disabled = true; $("stop").hidden = false; $("status").textContent = "Forjando com o Gemini…";
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.value.trim() || "gemini-3.8-flash")}:generateContent`, { method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key.value.trim() },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt(c) }] }], generationConfig: { response_mime_type: "application/json" } }) });
+    if (!r.ok) { const m = await r.json().then(j => j.error && j.error.message, () => ""); throw new Error(r.status === 429 ? "Limite de uso da sua chave atingido. Tente mais tarde." : `O Gemini recusou o pedido (${r.status}). ${m || "Confira a chave e o modelo."}`); }
+    const t = ((await r.json()).candidates?.[0]?.content?.parts || []).map(x => x.thought ? "" : x.text || "").join("");
+    if (!receive(t, c)) throw new Error("A resposta veio incompleta. Clique em Gerar para tentar de novo.");
+  } catch (err) { $("status").textContent = err.name === "AbortError" ? "" : err instanceof TypeError ? "Sem conexão com o Gemini. Verifique a internet." : err.message; }
+  finally { go.disabled = false; $("stop").hidden = true; }
+}
+$("stop").onclick = () => ctl && ctl.abort();
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault(); const c = ctx();
+  if (!c.desc) { $("status").textContent = "Escolha um ambiente salvo ou descreva o ambiente primeiro."; $("desc").focus(); return; }
+  if (key.value.trim()) return gemini(c);
+  pending = c; const t = prompt(c);
+  try { await navigator.clipboard.writeText(t); $("status").textContent = "Pedido copiado. Cole num chat de IA e traga a resposta abaixo."; }
+  catch { if (!$("resp").value.trim()) { $("resp").value = t; $("resp").select(); } $("status").textContent = "Copie o pedido selecionado e depois troque o texto pela resposta da IA."; }
+});
+$("mount").onclick = () => { if (!receive($("resp").value, pending || ctx())) $("status").textContent = "Não entendi a resposta. Cole o JSON completo que a IA devolveu."; };
+draw();
+</script>
+</body>
+</html>
