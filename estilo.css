@@ -216,3 +216,22 @@ dialog.ficha{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);
 dialog.ficha::backdrop{background:rgba(10,8,20,.6)}
 dialog.ficha .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
 dialog.ficha .feat{border-top:1px solid var(--line)}
+
+/* busca de adversários em janela */
+.addwrap{display:grid;gap:8px}
+dialog.busca{width:min(760px,calc(100vw - 24px));height:min(720px,calc(100dvh - 32px));border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+dialog.busca[open]{display:flex;flex-direction:column;gap:10px}
+dialog.busca::backdrop{background:rgba(10,8,20,.6)}
+dialog.busca .b-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog.busca h2{margin:0}
+dialog.busca .filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end}
+dialog.busca .filtros input[type=search]{grid-column:1/-1}
+dialog.busca .filtros label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+dialog.busca .resultados{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0;border-top:1px solid var(--line)}
+dialog.busca .resultados li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+dialog.busca .resultados li.on{background:var(--tint)}
+dialog.busca .r-info{display:grid;gap:2px;min-width:0}
+dialog.busca .r-info small{color:var(--muted)}
+dialog.busca .r-info .nums{font-variant-numeric:tabular-nums;color:var(--fg)}
+dialog.busca .r-acts{display:flex;gap:6px;flex:none}
+@media (max-width:600px){dialog.busca .resultados li{flex-direction:column;align-items:stretch}dialog.busca .r-acts{justify-content:flex-end}}

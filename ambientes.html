@@ -185,31 +185,66 @@ function retier(env, k) {
   return swapped;
 }
 
-/* bloco de adversários: chips, busca e sugestão (dá para juntar vários, de vários tipos) */
+/* janela de busca: filtros e uma prévia dos números de cada adversário */
+const prevCache = new Map();
+function previa(m) {
+  if (!prevCache.has(m.en)) { let r = null; try { r = Ficha.fichaDe(m); } catch {} prevCache.set(m.en, r); }
+  const r = prevCache.get(m.en);
+  return r ? `Dif ${r.dif} · PV ${r.hp} · Estresse ${r.st} · ATQ ${r.atk >= 0 ? "+" : ""}${r.atk} · ${r.damage} ${r.dtype}` : "";
+}
+function abrirBusca(env, mudou) {
+  const box = document.createElement("dialog"); box.className = "busca";
+  const f = { q: "", tier: String(env.tier), role: "", src: "", terr: env.terreno || "", lim: 30 };
+  const sel = (label, key, opts) => {
+    const l = el("label"), s = document.createElement("select");
+    for (const [v, t] of opts) s.add(new Option(t, v));
+    s.value = f[key]; s.onchange = () => { f[key] = s.value; f.lim = 30; draw(); };
+    l.append(label, s); return l;
+  };
+  const q = document.createElement("input"); q.type = "search"; q.placeholder = "Buscar pelo nome…"; q.setAttribute("aria-label", "Buscar adversário");
+  q.oninput = () => { f.q = q.value; f.lim = 30; draw(); };
+  const bar = el("div", null, "filtros");
+  bar.append(q,
+    sel("Tier", "tier", [["", "Todos"], ["1", "Tier 1"], ["2", "Tier 2"], ["3", "Tier 3"], ["4", "Tier 4"]]),
+    sel("Função", "role", [["", "Todas"], ...Object.entries(Forja.ROLES)]),
+    sel("Origem", "src", [["", "Todas"], ["dh", "Daggerheart"], ["srd", "D&D (SRD)"]]),
+    sel("Terreno", "terr", [["", "Qualquer"], ...Object.entries(AMB)]));
+  const info = el("p", "", "note"), list = el("ul", null, "resultados"), more = el("button", "Mostrar mais"); more.type = "button";
+  more.onclick = () => { f.lim += 30; draw(); };
+  const draw = () => {
+    const qq = plain(f.q);
+    const all = MON.filter(m => (!f.tier || m.tier === +f.tier) && (!f.role || m.r === f.role) && (!f.src || (f.src === "dh") === !!m.dh) && (!f.terr || m.a.includes(f.terr)) && (!qq || plain(m.n + " " + m.en + " " + (m.den || "")).includes(qq)))
+      .sort((a, b) => a.tier - b.tier || a.n.localeCompare(b.n, "pt"));
+    info.textContent = `${all.length} adversários encontrados. ${env.adversarios.length} no ambiente.`;
+    list.textContent = "";
+    for (const m of all.slice(0, f.lim)) {
+      const on = env.adversarios.includes(m.en), li = el("li", null, on ? "on" : "");
+      const t = el("div", null, "r-info");
+      t.append(el("b", m.n), el("small", `${Forja.ROLES[m.r] || ""} · Tier ${m.tier} · ${m.dh ? "Daggerheart" : "D&D ND " + m.c} · ${m.a.map(k => AMB[k]).filter(Boolean).join(", ")}`), el("small", previa(m), "nums"));
+      const ver = el("button", "Ver ficha"), add = el("button", on ? "Remover" : "Adicionar", on ? "" : "main");
+      ver.type = add.type = "button"; ver.onclick = () => Ficha.abrir(m);
+      add.onclick = () => { const i = env.adversarios.indexOf(m.en); if (i >= 0) env.adversarios.splice(i, 1); else env.adversarios.push(m.en); mudou(); draw(); };
+      const acts = el("div", null, "r-acts"); acts.append(ver, add); li.append(t, acts); list.append(li);
+    }
+    more.hidden = all.length <= f.lim;
+    if (!all.length) list.append(el("li", "Nenhum adversário com esses filtros.", "hint"));
+  };
+  const done = el("button", "Concluir", "main"); done.type = "button"; done.onclick = () => box.close();
+  const head = el("div", null, "b-head"); head.append(el("h2", "Buscar adversários"), done);
+  box.append(head, bar, info, list, more);
+  box.addEventListener("close", () => box.remove());
+  document.body.append(box); box.showModal(); draw(); q.focus();
+}
+
+/* bloco de adversários: chips, busca em janela e sugestão (dá para juntar vários, de vários tipos) */
 function advBlock(env) {
   const box = el("div", null, "advs"), head = el("h3"), chips = el("ul", null, "chips");
   const sug = el("button", "Sugerir do terreno", "x"); sug.type = "button";
-  sug.disabled = !env.terreno || !MON.length;
+  sug.disabled = !env.terreno || !MON.length; sug.title = "Soma mais 5 adversários variados do terreno";
   head.append(el("span", "Adversários em potencial"), sug);
-  const wrap = el("div", null, "addwrap"), inp = document.createElement("input"), res = el("ul", null, "sugg");
-  const onlyTier = document.createElement("input"), tl = el("label"); onlyTier.type = "checkbox"; onlyTier.checked = true;
-  tl.style.cssText = "display:flex;flex-direction:row;gap:8px;align-items:center;font-weight:500;margin-top:6px"; tl.append(onlyTier, `Mostrar só adversários do Tier ${env.tier}`);
-  const find = () => {
-    res.textContent = "";
-    const raw = inp.value.trim(), q = plain(raw);
-    if (!MON.length) return;
-    const f = MON.filter(m => !env.adversarios.includes(m.en) && (!onlyTier.checked || m.tier === env.tier) && (!q || plain(m.n + " " + m.en + " " + (m.den || "")).includes(q)))
-      .sort((a, b) => (b.a.includes(env.terreno) - a.a.includes(env.terreno)) || a.n.localeCompare(b.n, "pt")).slice(0, 10);
-    for (const m of f) {
-      const li = el("li"), b = el("button"); b.type = "button";
-      b.append(el("span", m.n), el("small", `${Forja.kind(m)} · T${m.tier}${m.r ? " · " + Forja.ROLES[m.r] : ""}${m.a.includes(env.terreno) ? " · do terreno" : ""}`));
-      b.onclick = () => add(m.en); li.append(b); res.append(li);
-    }
-    if (raw) { const li = el("li"), b = el("button"); b.type = "button"; b.append(el("span", `Adicionar “${raw}” como adversário próprio`)); b.onclick = () => add(raw); li.append(b); res.append(li); }
-  };
   const draw = () => {
     chips.textContent = "";
-    if (!env.adversarios.length) chips.append(el("li", "Nenhum ainda. Busque abaixo ou use “Sugerir do terreno”.", "hint"));
+    if (!env.adversarios.length) chips.append(el("li", "Nenhum ainda. Use “Buscar adversários” ou “Sugerir do terreno”.", "hint"));
     env.adversarios.forEach((k, i) => {
       const m = monByEn(k), li = el("li", null, "mchip" + (m && m.tier !== env.tier ? " off" : ""));
       if (m) {
@@ -218,18 +253,16 @@ function advBlock(env) {
         li.append(a, el("small", `T${m.tier}`));
       } else li.append(el("span", k), el("small", "próprio"));
       const x = el("button", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover " + advName(k));
-      x.onclick = () => { env.adversarios.splice(i, 1); draw(); find(); };
+      x.onclick = () => { env.adversarios.splice(i, 1); draw(); };
       li.append(x); chips.append(li);
     });
   };
-  const add = k => { if (!env.adversarios.includes(k)) env.adversarios.push(k); draw(); find(); inp.focus(); };
-  inp.type = "search"; inp.placeholder = "Buscar adversário pelo nome… (clique em vários)"; inp.setAttribute("aria-label", "Adicionar adversário");
-  inp.oninput = find; inp.onfocus = find; onlyTier.onchange = find;
-  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const b = res.querySelector("button"); if (b) b.click(); } };
-  sug.title = "Soma mais 5 adversários variados do terreno"; sug.onclick = () => {
-    env.adversarios.push(...variados(Forja.pool(MON, env.terreno, env.tier).list, env.adversarios, 5, env.tier)); draw(); find();
-  };
-  wrap.append(inp, tl, res); box.append(head, chips, wrap); draw();
+  const wrap = el("div", null, "addwrap"), open = el("button", "Buscar adversários", "main"), inp = document.createElement("input");
+  open.type = "button"; open.disabled = !MON.length; open.onclick = () => abrirBusca(env, draw);
+  inp.type = "text"; inp.placeholder = "Ou digite um adversário próprio e tecle Enter"; inp.setAttribute("aria-label", "Adicionar adversário próprio");
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const v = inp.value.trim(); if (v && !env.adversarios.includes(v)) env.adversarios.push(v); inp.value = ""; draw(); } };
+  sug.onclick = () => { env.adversarios.push(...variados(Forja.pool(MON, env.terreno, env.tier).list, env.adversarios, 5, env.tier)); draw(); };
+  wrap.append(open, inp); box.append(head, chips, wrap); draw();
   return box;
 }
 
