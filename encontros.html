@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Encontros Aleatórios</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=4">
+</head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html" aria-current="page">Encontros</a></nav></div></header>
+<main>
+<div class="pagehead"><div><h1>Encontros Aleatórios</h1><p>Escolha o terreno e quantos inimigos quer ver. A página monta uma tabela de encontros com monstros do bestiário, pronta para rolar na mesa.</p></div></div>
+<div class="cols side">
+<form id="form" class="panel field" onsubmit="return false">
+<h2><i>1</i> Monte a tabela</h2>
+<fieldset><legend>Terreno</legend><div class="pills" id="terrenos" role="radiogroup" aria-label="Terreno"></div></fieldset>
+<fieldset><legend>Tier</legend><div class="seg" id="tiers"></div><p class="hint" id="tierHint"></p></fieldset>
+<fieldset><legend>Quantidade de inimigos por encontro</legend>
+<div class="grid two" style="margin:0"><label for="nmin">De<input id="nmin" type="number" min="1" max="12" value="2"></label><label for="nmax">Até<input id="nmax" type="number" min="1" max="12" value="4"></label></div>
+<p class="hint">Use o mesmo número nos dois campos para uma quantidade fixa.</p></fieldset>
+<fieldset><legend>Tipos de monstro por encontro</legend><div class="seg" id="kinds"></div></fieldset>
+<fieldset><legend>Dado da tabela</legend><div class="seg" id="dice"></div></fieldset>
+<label for="pcs">Personagens do grupo<input id="pcs" type="number" min="1" max="8" value="4"></label>
+<p class="hint" style="margin:-8px 0 0">Só serve para comparar os pontos de batalha de cada encontro.</p>
+</form>
+<div class="stack">
+<section aria-live="polite">
+<h2 id="title"></h2>
+<div class="dice"><button class="main" id="roll" type="button"></button><button id="again" type="button">Gerar tabela nova</button><button id="copy" type="button">Copiar</button><button id="png" type="button">Baixar imagem</button></div>
+<p class="note" id="poolNote"></p>
+<div id="rolled" hidden class="rolled" style="margin-top:16px"></div>
+<div style="overflow-x:auto;margin-top:12px"><table class="enctable" id="table"></table></div>
+<div class="legend"><span>Pontos de batalha: Lacaio 1 por grupo do tamanho do seu grupo; Padrão, Furtivo e À Distância 2; Líder 3; Brutamontes 4; Solo 5.</span></div>
+</section>
+</div>
+</div>
+<footer>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</footer>
+</main>
+<script src="config.js?v=4"></script>
+<script src="imagem.js?v=4"></script>
+<script src="conta.js?v=4"></script>
+<script src="comum.js?v=4"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const { AMB, ROLES, POINTS } = Forja;
+const TIERS = { 1: "Nível 1", 2: "Níveis 2 a 4", 3: "Níveis 5 a 7", 4: "Níveis 8 a 10" };
+/* quantas cópias do mesmo monstro cabem num encontro, por função */
+const CAP = { solo: 1, leader: 1, bruiser: 3, support: 3, social: 3, horde: 3, ranged: 4, skulk: 4, standard: 6, minion: 12 };
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function radios(box, name, items, def) {
+  for (const [k, label] of items) {
+    const l = el("label"), i = document.createElement("input");
+    i.type = "radio"; i.name = name; i.value = k; i.id = name + k; i.checked = String(k) === String(def);
+    l.append(i, el("span", label)); $(box).append(l);
+  }
+}
+radios("terrenos", "terreno", Object.entries(AMB), "floresta");
+radios("tiers", "tier", [1, 2, 3, 4].map(k => [k, "Tier " + k]), 1);
+radios("kinds", "kinds", [[1, "Um"], [2, "Até 2"], [3, "Até 3"]], 2);
+radios("dice", "dice", [4, 6, 8, 10, 12, 20].map(k => [k, "d" + k]), 8);
+const val = n => document.querySelector(`input[name=${n}]:checked`).value;
+
+let MON = [], rows = [], hit = -1, last = "";
+const num = (id, lo, hi) => Math.min(hi, Math.max(lo, parseInt($(id).value) || lo));
+const settings = () => {
+  let a = num("nmin", 1, 12), b = num("nmax", 1, 12); if (b < a) [a, b] = [b, a];
+  return { terreno: val("terreno"), tier: +val("tier"), min: a, max: b, kinds: +val("kinds"), faces: +val("dice"), pcs: num("pcs", 1, 8) };
+};
+
+function genRow(pool, N, maxKinds) {
+  const K = Math.min(1 + rnd(maxKinds), N, pool.length);
+  const row = new Map(shuffle(pool).slice(0, K).map(m => [m, 1]));
+  let rest = N - K, guard = 0;
+  while (rest > 0 && guard++ < 300) {
+    const open = [...row.keys()].filter(m => row.get(m) < (CAP[m.r] || 4));
+    if (open.length) { const m = pick(open); row.set(m, row.get(m) + 1); rest--; continue; }
+    const extra = shuffle(pool).find(m => !row.has(m));
+    if (!extra) break;
+    row.set(extra, 1); rest--;
+  }
+  return [...row].map(([m, n]) => ({ m, n })).sort((a, b) => (POINTS[b.m.r] || 2) - (POINTS[a.m.r] || 2));
+}
+const sig = r => r.map(x => x.m.en + x.n).sort().join("|");
+function pts(row, pcs) { return row.reduce((s, x) => s + (x.m.r === "minion" ? Math.ceil(x.n / pcs) : (POINTS[x.m.r] || 2) * x.n), 0); }
+let pool = [];
+function generate() {
+  const s = settings(), p = Forja.pool(MON, s.terreno, s.tier);
+  pool = p.list; rows = []; hit = -1; $("rolled").hidden = true;
+  for (let i = 0; i < s.faces; i++) rows.push(newRow(s, i));
+  render(p.widened);
+}
+function newRow(s, skip) {
+  if (!pool.length) return [];
+  const used = new Set(rows.filter((_, i) => i !== skip).map(sig));
+  let r;
+  for (let t = 0; t < 25; t++) { r = genRow(pool, s.min + rnd(s.max - s.min + 1), s.kinds); if (!used.has(sig(r))) break; }
+  return r;
+}
+const label = row => row.map(x => `${x.n}× ${x.m.n}`).join(", ");
+const budget = pcs => 3 * pcs + 2;
+
+function render(widened) {
+  const s = settings(), t = $("table"); t.textContent = "";
+  $("title").textContent = `${AMB[s.terreno]} · Tier ${s.tier} · d${s.faces}`;
+  $("roll").textContent = `Rolar d${s.faces}`;
+  $("poolNote").textContent = pool.length
+    ? `${pool.length} monstros disponíveis neste terreno${widened === true ? ` (poucos no Tier ${s.tier}, então incluí os tiers vizinhos)` : ` no Tier ${s.tier}`}. Orçamento de referência para ${s.pcs} personagens: ${budget(s.pcs)} pontos.`
+    : "Não há monstros para este terreno e tier. Troque o tier.";
+  const head = el("tr"); for (const h of [`d${s.faces}`, "Encontro", "Pontos"]) head.append(el("th", h)); t.append(head);
+  rows.forEach((row, i) => {
+    const tr = el("tr", null, i === hit ? "hit" : ""), items = el("div", null, "items"), p = pts(row, s.pcs);
+    for (const x of row) { const a = el("a"); a.href = Forja.link(x.m); a.target = "_blank"; a.rel = "noopener"; a.title = `${ROLES[x.m.r] || ""} · ND ${x.m.c} · T${x.m.tier}`; a.append(el("b", `${x.n}× `), x.m.n); items.append(a); }
+    const c1 = el("td", String(i + 1)), c2 = el("td"), c3 = el("td"), re = el("button", "Outro", "x");
+    re.type = "button"; re.setAttribute("aria-label", `Sortear outro encontro para a linha ${i + 1}`);
+    re.onclick = () => { rows[i] = newRow(settings(), i); render(widened); };
+    c2.append(items); c3.append(el("div", `${p} pts`, "pts" + (p > budget(s.pcs) ? " over" : "")), re);
+    tr.append(c1, c2, c3); t.append(tr);
+  });
+  last = `Encontros aleatórios: ${AMB[s.terreno]}, Tier ${s.tier}, d${s.faces}\n` + rows.map((r, i) => `${i + 1}. ${label(r)} (${pts(r, s.pcs)} pts)`).join("\n");
+}
+$("roll").onclick = () => {
+  if (!rows.length) return;
+  const s = settings(); hit = rnd(rows.length); render(pool.length && Forja.pool(MON, s.terreno, s.tier).widened);
+  const row = rows[hit], b = $("rolled"); b.hidden = false; b.textContent = "";
+  b.append(el("div", `Rolou ${hit + 1} no d${s.faces}`, "sub"), el("div", label(row), "big"), el("div", `${pts(row, s.pcs)} pontos de batalha (referência: ${budget(s.pcs)})`, "pts"));
+  const tr = $("table").querySelector("tr.hit"); if (tr && innerWidth < 921) tr.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
+$("again").onclick = generate;
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(last); $("copy").textContent = "Copiado"; setTimeout(() => $("copy").textContent = "Copiar", 1500); } catch { const b = el("textarea"); b.value = last; $("table").after(b); b.select(); } };
+$("png").onclick = () => { const s = settings(); baixarPNG("Encontros " + AMB[s.terreno], `Tier ${s.tier} · d${s.faces}`, rows.map((r, i) => ({ titulo: `${i + 1}`, texto: `${label(r)}  (${pts(r, s.pcs)} pts)` }))); };
+
+for (const id of ["terrenos", "tiers", "kinds", "dice"]) $(id).addEventListener("change", () => { $("tierHint").textContent = TIERS[val("tier")]; if (MON.length) generate(); });
+for (const id of ["nmin", "nmax"]) $(id).addEventListener("change", () => { if (MON.length) generate(); });
+$("pcs").addEventListener("change", () => { if (MON.length) render(Forja.pool(MON, settings().terreno, settings().tier).widened); });
+$("tierHint").textContent = TIERS[1];
+$("title").textContent = "Carregando o bestiário…";
+Forja.load().then(l => { MON = l; generate(); }).catch(() => { $("title").textContent = "Não consegui carregar o bestiário (srd.json)."; });
+</script>
+</body>
+</html>
