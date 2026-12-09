@@ -34,3 +34,20 @@ drop policy if exists "apagar os meus" on public.monstros;
 create policy "ver os meus" on public.monstros for select to authenticated using (user_id = (select auth.uid()));
 create policy "salvar os meus" on public.monstros for insert to authenticated with check (user_id = (select auth.uid()));
 create policy "apagar os meus" on public.monstros for delete to authenticated using (user_id = (select auth.uid()));
+
+create table if not exists public.mapas (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  at bigint not null,
+  dados jsonb not null,
+  unique (user_id, at)
+);
+alter table public.mapas enable row level security;
+revoke all on public.mapas from anon;
+grant select, insert, delete on public.mapas to authenticated;
+drop policy if exists "ver os meus" on public.mapas;
+drop policy if exists "salvar os meus" on public.mapas;
+drop policy if exists "apagar os meus" on public.mapas;
+create policy "ver os meus" on public.mapas for select to authenticated using (user_id = (select auth.uid()));
+create policy "salvar os meus" on public.mapas for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "apagar os meus" on public.mapas for delete to authenticated using (user_id = (select auth.uid()));

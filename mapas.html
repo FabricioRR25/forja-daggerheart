@@ -39,8 +39,9 @@
 <div class="stack">
 <section class="panel" aria-live="polite"><div class="maphead"><h2 id="titulo">Mapa</h2><span class="note" id="info"></span></div>
 <canvas id="cv" role="img" aria-label="Mapa gerado"></canvas>
-<div class="actions"><button class="main" id="png" type="button">Baixar imagem</button><button id="copiar" type="button">Copiar semente</button></div></section>
+<div class="actions"><button class="main" id="salvar" type="button">Salvar mapa</button><button id="png" type="button">Baixar imagem</button><button id="copiar" type="button">Copiar semente</button></div></section>
 <section class="panel"><h2>Legenda</h2><div id="legenda"></div><div class="actions"><button id="copiaLeg" type="button">Copiar legenda</button></div></section>
+<section class="panel" aria-label="Mapas salvos"><h2>Mapas salvos</h2><p class="note" id="savedNote" style="margin-top:-6px"></p><div id="salvos"></div></section>
 </div>
 </div>
 <footer>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</footer>
@@ -53,7 +54,7 @@
 <script src="srd.js?v=5"></script>
 <script src="dh.js?v=5"></script>
 <script src="comum.js?v=5"></script>
-<script src="mapa.js?v=1"></script>
+<script src="mapa.js?v=2"></script>
 <script src="ui.js?v=1"></script>
 </body>
 </html>

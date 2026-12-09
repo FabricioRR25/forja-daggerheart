@@ -406,4 +406,39 @@ $("copiaLeg").onclick = async () => {
   if (!atual) return; const t = [atual.titulo, desc && desc.titulo || "", ...atual.m.salas.map(s => { const d = desc && desc.get(s.n); return `${s.n}. ${d && d.nome || "Área " + s.n} (${resumo(s)})${d ? `\n   ${d.descricao}${d.inimigos.length ? `\n   Inimigos: ${d.inimigos.join(", ")}` : ""}${d.segredo ? `\n   Segredo: ${d.segredo}` : ""}` : ""}`; })].filter(Boolean).join("\n");
   try { await navigator.clipboard.writeText(t); $("copiaLeg").textContent = "Copiada"; Toast.sucesso("Legenda copiada.", "copy"); } catch { $("resp").value = t; $("manual").hidden = false; $("resp").select(); }
 };
+
+/* ---------- salvar e reabrir mapas ---------- */
+const rle = g => { const out = []; let v = g[0], n = 0; for (const x of g) { if (x === v) n++; else { out.push(v + ":" + n); v = x; n = 1; } } out.push(v + ":" + n); return out.join(","); };
+const unrle = (s, len) => { const g = new Uint8Array(len); let i = 0; for (const p of s.split(",")) { const [v, n] = p.split(":").map(Number); g.fill(v, i, i + n); i += n; } return g; };
+const guardar = () => { const { m, o, titulo } = atual; return JSON.parse(JSON.stringify({ v: 1, titulo, o, m: { ...m, g: rle(m.g) }, desc: desc ? [...desc] : null, descTitulo: desc ? desc.titulo || "" : "", local: !!(desc && desc.local), em: Date.now() })); };
+function abrirSalvo(d) {
+  const m = { ...d.m, g: unrle(d.m.g, d.m.W * d.m.H) }, o = d.o;
+  atual = { m, o, titulo: d.titulo };
+  desc = d.desc ? new Map(d.desc) : null; if (desc) { desc.titulo = d.descTitulo || ""; desc.local = !!d.local; }
+  for (const [id, k] of [["tipo", "tipo"], ["tam", "tam"], ["disp", "disp"], ["forma", "forma"], ["corr", "corr"], ["becos", "becos"], ["secr", "secr"]]) if (o[k]) $(id).value = o[k];
+  $("esc").checked = !!o.esc; $("col").checked = !!o.col; mudouTipo();
+  $("titulo").textContent = d.titulo; $("info").textContent = `${m.salas.length} ${m.tipo === "caverna" ? "áreas" : "salas"} · semente ${o.semente}`;
+  desenhar($("cv"), m, o, d.titulo); { const cv = $("cv"); cv.classList.remove("novo"); void cv.offsetWidth; cv.classList.add("novo"); }
+  legenda(); $("status").textContent = `Mapa aberto: ${d.titulo}.`;
+  $("cv").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function listarSalvos(items, status) {
+  $("savedNote").textContent = status; const L = $("salvos"); L.textContent = "";
+  const ok = items.filter(it => it.data && it.data.m && it.data.o);
+  if (!ok.length) { L.append(el("p", "Os mapas que você salvar aparecem aqui.", "hint")); return; }
+  for (const it of ok) {
+    const d = it.data, r = el("div", null, "saved-row"), o = el("button", `${d.titulo} · ${d.m.salas.length} ${d.m.tipo === "caverna" ? "áreas" : "salas"} · ${d.m.tipo === "caverna" ? "caverna" : "masmorra"}`), x = el("button", "Excluir", "x");
+    o.type = x.type = "button"; o.title = d.em ? "Salvo em " + new Date(d.em).toLocaleString("pt-BR") : "";
+    o.onclick = () => abrirSalvo(d);
+    x.onclick = async () => { if (x.textContent === "Excluir") { x.textContent = "Confirmar"; setTimeout(() => { if (x.isConnected) x.textContent = "Excluir"; }, 3500); return; } try { await it.remove(); Toast.info("Mapa excluído.", "del"); } catch { Toast.erro("Não foi possível excluir. Tente de novo.", "del"); } };
+    r.append(o, x); L.append(r);
+  }
+}
+let guardados = null; try { guardados = Conta.store("mapas", "dados", listarSalvos); } catch {}
+$("salvar").onclick = async () => {
+  if (!atual || !guardados) return; const b = $("salvar"); b.disabled = true;
+  try { await guardados.add(guardar()); Toast.sucesso(`Mapa “${atual.titulo}” salvo.`, "save"); }
+  catch { Toast.erro("Não foi possível salvar o mapa. Se você usa conta, rode o banco.sql novo no Supabase (ele cria a tabela de mapas).", "save"); }
+  b.disabled = false;
+};
 gerar();

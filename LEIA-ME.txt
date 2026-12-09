@@ -17,7 +17,7 @@ na primeira vez que você entrar nele.
 No plano gratuito, o projeto é pausado após 1 semana sem uso. Reative
 pelo painel do Supabase.
 
-SE VOCÊ JÁ TINHA CONFIGURADO: rode o banco.sql novo (ele cria a tabela de
+SE VOCÊ JÁ TINHA CONFIGURADO: rode o banco.sql novo (ele cria as tabelas de mapas e
 monstros) e NÃO substitua o seu config.js.
 
 VERSÃO 4
