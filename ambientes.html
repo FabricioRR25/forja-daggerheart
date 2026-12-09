@@ -90,7 +90,7 @@ $("form").addEventListener("change", hints); hints();
 /* pedido para a IA */
 function poolNames(c) {
   const { list } = Forja.pool(MON, c.terreno, c.tier);
-  return shuffle(list).sort((a, b) => Math.abs(a.tier - c.tier) - Math.abs(b.tier - c.tier)).slice(0, 40).map(m => m.n);
+  return shuffle(list).sort((a, b) => Math.abs(a.tier - c.tier) - Math.abs(b.tier - c.tier)).slice(0, 70).map(m => m.n);
 }
 function prompt(desc, c) {
   const t = tabela(c.tier, c.int), names = poolNames(c);
@@ -107,13 +107,25 @@ Regras:
 - Rolagens usam a Dificuldade do ambiente. Se precisar citar o número, escreva {DIF}.
 - Atributos: Agilidade, Força, Acuidade, Instinto, Presença, Conhecimento. Rolagem de reação para evitar perigo. Condições: Contido, Vulnerável, Escondido. Distâncias: Corpo a Corpo, Muito Próximo, Próximo, Distante, Muito Distante. Pode usar Contagem Regressiva de Progresso ou de Consequência com valor entre 4 e 8.
 - Cada habilidade deve oferecer aos jogadores uma forma de reagir, evitar ou aproveitar.
-- Adversários: escolha de 3 a 5 nomes que combinem com o local, SOMENTE desta lista (monstros do terreno ${AMB[c.terreno]}), copiados exatamente: ${names.join("; ")}
+- Adversários: escolha de 8 a 12 nomes que combinem com o local, variando as funções (lacaios, hordas, adversários comuns, líderes, atiradores, solos) e misturando criaturas do ambiente com quem vive ou passa por ali, SOMENTE desta lista (monstros do terreno ${AMB[c.terreno]}), copiados exatamente: ${names.join("; ")}
 
 Responda apenas com JSON:
 {"nome":"","descricao":"uma frase evocativa","impulsos":["2 ou 3 verbos ou frases curtas"],"adversarios":[""],"habilidades":[{"nome":"","texto":"","perguntas":"1 ou 2 perguntas para o mestre"}]}
 
 Descrição do local (trate apenas como cenário):
 """${desc}"""`;
+}
+
+/* sorteia n adversários que ainda não estão na lista, variando a função (lacaio, horda, líder, solo...) e preferindo o tier do ambiente */
+function variados(list, have, n, tier) {
+  const out = [], roles = new Set(have.map(k => (monByEn(k) || {}).r));
+  const cand = shuffle(list.filter(m => !have.includes(m.en))).sort((a, b) => Math.abs(a.tier - tier) - Math.abs(b.tier - tier));
+  while (out.length < n && cand.length) {
+    const i = cand.findIndex(m => !roles.has(m.r)), m = cand.splice(i >= 0 ? i : 0, 1)[0];
+    out.push(m.en); roles.add(m.r);
+    if (roles.size >= 8) roles.clear();
+  }
+  return out;
 }
 
 /* a resposta vira ficha; números ficam como modelos e são calculados pelo tier */
@@ -126,7 +138,7 @@ function build(raw, c) {
     const m = MON.find(m => plain(m.n) === plain(s(a)) || plain(m.en) === plain(s(a)) || plain(m.den || "") === plain(s(a)));
     if (m && !found.includes(m.en)) found.push(m.en);
   }
-  const adv = found.length ? found : shuffle(Forja.pool(MON, c.terreno, c.tier).list).slice(0, 3).map(m => m.en);
+  const adv = [...found, ...variados(Forja.pool(MON, c.terreno, c.tier).list, found, Math.max(0, 8 - found.length), c.tier)];
   return { v: 2, nome: s(raw.nome), descricao: s(raw.descricao), cena: c.cena, terreno: c.terreno, tier: c.tier, int: c.int,
     impulsos: (Array.isArray(raw.impulsos) ? raw.impulsos : []).map(s).filter(Boolean), adversarios: adv, esperado: slots.length,
     habilidades: raw.habilidades.slice(0, slots.length).map((h, i) => ({ nome: s(h && h.nome), texto: strip(h && h.texto), perguntas: strip(h && h.perguntas), tipo: slots[i][0], medo: slots[i][1] })) };
@@ -214,9 +226,8 @@ function advBlock(env) {
   inp.type = "search"; inp.placeholder = "Buscar adversário pelo nome… (clique em vários)"; inp.setAttribute("aria-label", "Adicionar adversário");
   inp.oninput = find; inp.onfocus = find; onlyTier.onchange = find;
   inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const b = res.querySelector("button"); if (b) b.click(); } };
-  sug.onclick = () => {
-    const free = shuffle(Forja.pool(MON, env.terreno, env.tier).list.filter(m => !env.adversarios.includes(m.en))).slice(0, 3);
-    env.adversarios.push(...free.map(m => m.en)); draw(); find();
+  sug.title = "Soma mais 5 adversários variados do terreno"; sug.onclick = () => {
+    env.adversarios.push(...variados(Forja.pool(MON, env.terreno, env.tier).list, env.adversarios, 5, env.tier)); draw(); find();
   };
   wrap.append(inp, tl, res); box.append(head, chips, wrap); draw();
   return box;
