@@ -275,7 +275,10 @@ function gerar() {
   const env = envAtual(), titulo = env ? env.nome : (o.tipo === "caverna" ? "Caverna" : "Masmorra");
   atual = { m, o, titulo }; desc = null;
   $("titulo").textContent = titulo; $("info").textContent = `${m.salas.length} ${m.tipo === "caverna" ? "áreas" : "salas"} · semente ${o.semente}`;
-  desenhar($("cv"), m, o, titulo); legenda(); $("status").textContent = "";
+  desenhar($("cv"), m, o, titulo);
+  if (env) { desc = descLocal(env); $("status").textContent = temChave() ? "" : "Legenda montada com o ambiente. Para textos mais ricos, salve a chave do Gemini (página Ambientes) ou use o botão abaixo."; }
+  else $("status").textContent = "";
+  legenda(); if (env && temChave()) descrever(true);
 }
 const tamanho = s => s.area != null ? (s.area < 40 ? "área pequena" : s.area < 110 ? "área média" : "área grande") : (s.w * s.h <= 16 ? "sala pequena" : s.w * s.h <= 36 ? "sala média" : s.w * s.h <= 64 ? "sala grande" : "salão");
 function resumo(s) { const p = [tamanho(s)]; if (s.n === 1) p.push("entrada"); if (s.portas) p.push(`${s.portas} porta${s.portas > 1 ? "s" : ""}${s.secretas ? ` (${s.secretas} secreta${s.secretas > 1 ? "s" : ""})` : ""}`); if (s.colunas) p.push("colunas"); if (s.escada) p.push("escada"); return p.join(" · "); }
@@ -288,6 +291,7 @@ function legenda() {
     if (d) {
       if (d.descricao) li.append(Cond.enfeitar(el("p", d.descricao)));
       if (d.inimigos && d.inimigos.length) { const p = el("p", "Inimigos: "); d.inimigos.forEach((nm, i) => { const mon = MON.find(x => plain(x.n) === plain(nm) || plain(x.en) === plain(nm) || plain(x.den || "") === plain(nm)); if (i) p.append(", "); if (mon) { const a = el("a", mon.n); a.href = "#"; a.onclick = ev => { ev.preventDefault(); Ficha.abrir(mon); }; p.append(a); } else p.append(nm); }); li.append(p); }
+      if (d.pergunta) li.append(Cond.enfeitar(el("p", d.pergunta, "note")));
       if (d.segredo) li.append(Cond.enfeitar(el("p", "Segredo: " + d.segredo, "note")));
     }
     L.append(li);
@@ -305,9 +309,38 @@ function loadEnvs(items, status) {
   $("envHint").textContent = envs.length ? "Com um ambiente escolhido, o Gemini descreve cada sala usando o clima, os perigos e os adversários dele." : "Nenhum ambiente salvo ainda. Gere e salve um em Ambientes. " + status;
 }
 try { Conta.store("ambientes", "env", loadEnvs); } catch {}
-$("envSel").addEventListener("change", () => { const e = envAtual(); if (e) { $("tipo").value = ["subterraneo", "ruinas", "cidade"].includes(e.terreno) ? "masmorra" : "caverna"; mudouTipo(); } });
+$("envSel").addEventListener("change", () => {
+  const e = envAtual();
+  if (e) { $("tipo").value = ["subterraneo", "ruinas", "cidade"].includes(e.terreno) ? "masmorra" : "caverna"; mudouTipo(); }
+  if (atual) { atual.titulo = e ? e.nome : (atual.m.tipo === "caverna" ? "Caverna" : "Masmorra"); $("titulo").textContent = atual.titulo; desenhar($("cv"), atual.m, atual.o, atual.titulo); desc = e ? descLocal(e) : null; legenda(); if (e) { $("status").textContent = temChave() ? "" : "Legenda montada com o ambiente."; if (temChave()) descrever(true); } }
+});
 function mudouTipo() { for (const e of document.querySelectorAll(".so-masmorra")) e.hidden = $("tipo").value === "caverna"; }
 $("tipo").addEventListener("change", mudouTipo); mudouTipo();
+
+/* legenda montada só com o ambiente escolhido (sem IA): descrição na entrada, perigos e adversários pelas salas */
+function descLocal(env) {
+  const { m } = atual, salas = m.salas, mapa = new Map();
+  let fix = x => x; try { fix = Forja.fixer(env); } catch {}
+  const frase = t => String(t || "").split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+  mapa.set(1, { nome: "Entrada", descricao: frase(env.descricao) || env.nome, inimigos: [], segredo: "" });
+  const resto = salas.filter(s => s.n > 1), hab = env.habilidades || [];
+  hab.forEach((h, i) => { const s = resto[Math.min(resto.length - 1, Math.floor((i + .5) * resto.length / Math.max(1, hab.length)))]; if (!s || mapa.has(s.n)) return;
+    mapa.set(s.n, { nome: h.nome, descricao: String(fix(h.texto || "")), pergunta: h.perguntas ? String(fix(h.perguntas)) : "", inimigos: [], segredo: "" }); });
+  const advs = (env.adversarios || []).map(k => Forja.byEn(MON, k)).filter(Boolean);
+  const cand = resto.filter(s => s.n > 1).sort((a, b) => a.n - b.n);
+  if (advs.length && cand.length) {
+    const forte = advs.slice().sort((a, b) => (Forja.POINTS[b.r] || 0) - (Forja.POINTS[a.r] || 0))[0], ultimo = cand[cand.length - 1];
+    const un = advs.filter(x => x !== forte);
+    cand.forEach((s, i) => {
+      const d = mapa.get(s.n) || { nome: "", descricao: "", inimigos: [], segredo: "" }; mapa.set(s.n, d);
+      if (s === ultimo) d.inimigos = [forte.n, ...(un[0] ? [un[0].n] : [])];
+      else if (i % 2 === 0 && un.length) d.inimigos = [un[(i / 2) % un.length | 0].n];
+    });
+  }
+  for (const s of salas) if (s.secretas || (m.becos.length && s.n === salas.length - 1)) { const d = mapa.get(s.n); if (d && !d.segredo && s.secretas) d.segredo = "há uma porta secreta aqui; quem procurar com cuidado a encontra."; }
+  const out = new Map(salas.map(s => [s.n, mapa.get(s.n) || { nome: "", descricao: "", inimigos: [], segredo: "" }]));
+  out.titulo = frase(env.descricao) || env.nome; out.local = true; return out;
+}
 
 /* descrições com o Gemini */
 function pedido() {
@@ -341,22 +374,28 @@ function aplicar(texto) {
   let j = null; try { j = JSON.parse(texto.slice(texto.indexOf("{"), texto.lastIndexOf("}") + 1)); } catch {}
   if (!j || !Array.isArray(j.salas) || !j.salas.length) return false;
   const s = x => typeof x === "string" ? x.trim() : "";
+  const antes = desc;
   desc = new Map(j.salas.map(r => [+r.n, { nome: s(r.nome), descricao: s(r.descricao), inimigos: (Array.isArray(r.inimigos) ? r.inimigos : []).map(s).filter(Boolean), segredo: s(r.segredo) }])); desc.titulo = s(j.titulo);
+  if (antes && antes.local) for (const [n, d] of antes) if (!desc.has(n)) desc.set(n, d);
   legenda(); return true;
 }
-$("desc").onclick = async () => {
+const temChave = () => { try { return !!localStorage.getItem("gkey"); } catch { return false; } };
+async function descrever(auto) {
   if (!atual) return;
-  const t = pedido(); let key = ""; try { key = localStorage.getItem("gkey") || ""; } catch {}
-  if (!key) {
+  const t = pedido(), alvo = atual;
+  if (!temChave()) {
+    if (auto) return;
     try { await navigator.clipboard.writeText(t); $("status").textContent = "Sem chave do Gemini salva. Copiei o pedido: cole num chat de IA e traga a resposta abaixo. (A chave se salva na página Ambientes.)"; }
     catch { $("resp").value = t; $("resp").select(); $("status").textContent = "Copie o pedido selecionado, use numa IA e troque o texto pela resposta."; }
     $("manual").hidden = false; return;
   }
-  ctl = new AbortController(); $("desc").disabled = true; $("stop").hidden = false; $("status").textContent = "Escrevendo as descrições com o Gemini…";
-  try { const r = await Forja.ask(t, ctl.signal); if (aplicar(r)) $("status").textContent = "Pronto. Os números do mapa batem com a legenda."; else $("status").textContent = "A resposta veio incompleta. Clique de novo."; }
-  catch (e) { $("status").textContent = e.name === "AbortError" ? "" : e instanceof TypeError ? "Sem conexão com o Gemini. Verifique a internet." : e.message; }
-  finally { $("desc").disabled = false; $("stop").hidden = true; }
-};
+  if (ctl) ctl.abort();
+  const mine = ctl = new AbortController(); $("desc").disabled = true; $("stop").hidden = false; $("status").textContent = "Escrevendo as descrições com o Gemini…";
+  try { const r = await Forja.ask(t, mine.signal); if (alvo !== atual) return; if (aplicar(r)) $("status").textContent = "Pronto. Os números do mapa batem com a legenda."; else $("status").textContent = "A resposta veio incompleta. A legenda do ambiente continua valendo; clique de novo para tentar outra vez."; }
+  catch (e) { $("status").textContent = e.name === "AbortError" ? "" : e instanceof TypeError ? "Sem conexão com o Gemini. A legenda do ambiente continua valendo." : e.message + " A legenda do ambiente continua valendo."; }
+  finally { if (ctl === mine) { $("desc").disabled = false; $("stop").hidden = true; } }
+}
+$("desc").onclick = () => descrever(false);
 $("stop").onclick = () => ctl && ctl.abort();
 $("mount").onclick = () => { $("status").textContent = aplicar($("resp").value) ? "Pronto." : "Não entendi a resposta. Cole o JSON completo."; };
 
