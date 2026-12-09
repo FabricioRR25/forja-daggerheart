@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entrar · Forja</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=4">
+<style>
+body{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.portal{width:100%;max-width:380px;text-align:center}
+.portal-brand{display:flex;align-items:center;justify-content:center;gap:10px;font:800 24px/1 var(--serif);color:var(--accent);margin-bottom:6px}
+.portal-brand svg{width:26px;height:26px;flex:none}
+.portal p.tag{color:var(--muted);margin:0 0 22px}
+.portal form{display:grid;gap:14px;text-align:left}
+.portal .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0}
+.portal .or::before,.portal .or::after{content:"";flex:1;height:1px;background:var(--line)}
+#msg{min-height:18px}
+</style>
+</head>
+<body>
+<div class="portal panel field">
+<span class="portal-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</span>
+<p class="tag">Monstros e ambientes de Daggerheart, forjados a partir do D&amp;D.</p>
+<p id="msg" class="note" role="status"></p>
+<form id="f">
+<label for="mail">E-mail<input id="mail" type="email" autocomplete="username" required></label>
+<label for="pass">Senha<input id="pass" type="password" autocomplete="current-password" required></label>
+<button class="main" id="go" type="submit">Entrar</button>
+</form>
+<div class="or">ou</div>
+<button id="semconta" type="button" style="width:100%">Continuar sem conta</button>
+<p class="hint">Sem conta, o que você salvar fica só neste aparelho. Entrando, tudo aparece em qualquer aparelho com a mesma conta.</p>
+</div>
+<script src="config.js?v=4"></script>
+<script>
+const $ = id => document.getElementById(id);
+const next = new URLSearchParams(location.search).get("next") || "index.html";
+const cfg = window.FORJA_DB || {};
+const url = (cfg.url || "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+const on = !!(url && cfg.key);
+const explain = e => e && e.status === 404 ? "Falta uma tabela no banco. Rode o banco.sql novo no Supabase." : "Não consegui falar com o banco. Verifique a internet e se o projeto no Supabase está ativo.";
+function ir() { try { localStorage.setItem("portao", "1"); } catch {} location.href = next; }
+try { if (localStorage.getItem("sessao")) ir(); } catch {}
+if (!on) {
+  $("msg").textContent = "O banco ainda não foi configurado (veja o LEIA-ME). Você pode continuar sem conta.";
+  $("f").hidden = true; document.querySelector(".or").hidden = true;
+}
+$("semconta").onclick = ir;
+$("f").onsubmit = async ev => {
+  ev.preventDefault(); const go = $("go"); go.disabled = true; $("msg").textContent = "Entrando…";
+  try {
+    const r = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: cfg.key, "Content-Type": "application/json" }, body: JSON.stringify({ email: $("mail").value, password: $("pass").value }) });
+    if (!r.ok) { const e = new Error("auth"); e.status = r.status; throw e; }
+    const j = await r.json();
+    localStorage.setItem("sessao", JSON.stringify({ access: j.access_token, refresh: j.refresh_token, email: j.user && j.user.email }));
+    ir();
+  } catch (e) { go.disabled = false; $("msg").textContent = e.status ? "E-mail ou senha não conferem." : explain(e); }
+};
+</script>
+</body>
+</html>

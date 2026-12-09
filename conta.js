@@ -99,7 +99,7 @@ const Conta = (() => {
       f.append(mail, pass, go, close);
       f.onsubmit = async ev => {
         ev.preventDefault(); go.disabled = true;
-        try { await auth("password", { email: mail.value, password: pass.value }); label(); box.close(); await refreshAll(); }
+        try { await auth("password", { email: mail.value, password: pass.value }); try { localStorage.setItem("portao", "1"); } catch {} label(); box.close(); await refreshAll(); }
         catch (e) { go.disabled = false; msg.textContent = e.status ? "E-mail ou senha não conferem." : explain(e); }
       };
       box.append(msg, f);
@@ -110,11 +110,8 @@ const Conta = (() => {
   }
   btn.onclick = open;
   label();
-  /* abre a janela ao chegar sem login; quem dispensar não é perguntado de novo nesta aba */
-  box.addEventListener("close", () => { try { sessionStorage.setItem("semlogin", "1"); } catch {} });
-  let skip = false;
-  try { skip = !!sessionStorage.getItem("semlogin"); } catch {}
-  if (on && !session && !skip) open();
+  /* o portão (portao.js + login.html) já cuida de pedir login ou "continuar sem conta"
+     antes de chegar aqui; este botão só fica disponível para entrar ou sair depois. */
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { session = ls.get("sessao"); label(); refreshAll(); } });
   return { store };
 })();

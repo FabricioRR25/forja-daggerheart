@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script src="portao.js?v=4"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Encontros Aleatórios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
@@ -10,12 +11,15 @@
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html" aria-current="page">Encontros</a></nav></div></header>
 <main>
-<div class="pagehead"><div><h1>Encontros Aleatórios</h1><p>Escolha o terreno e quantos inimigos quer ver. A página monta uma tabela de encontros com monstros do bestiário, pronta para rolar na mesa.</p></div></div>
+<div class="pagehead"><div><h1>Encontros Aleatórios</h1><p>Escolha o terreno, ou carregue um ambiente salvo, e monte uma tabela de encontros com inimigos e eventos de estrada, cada um com uma descrição do que acontece. Pronta para rolar na mesa.</p></div></div>
 <div class="cols side">
 <form id="form" class="panel field" onsubmit="return false">
 <h2><i>1</i> Monte a tabela</h2>
+<fieldset><legend>Ambiente salvo (opcional)</legend><select id="envSel" aria-label="Ambiente salvo"><option value="">Nenhum: usar só o terreno e o tier</option></select>
+<p class="hint" id="envHint">Ao escolher, o terreno e o tier mudam para os do ambiente, e os adversários e perigos dele entram na tabela.</p></fieldset>
 <fieldset><legend>Terreno</legend><div class="pills" id="terrenos" role="radiogroup" aria-label="Terreno"></div></fieldset>
 <fieldset><legend>Tier</legend><div class="seg" id="tiers"></div><p class="hint" id="tierHint"></p></fieldset>
+<fieldset><legend>O que a tabela traz</legend><div class="seg" id="evts"></div><p class="hint" id="evtHint"></p></fieldset>
 <fieldset><legend>Quantidade de inimigos por encontro</legend>
 <div class="grid two" style="margin:0"><label for="nmin">De<input id="nmin" type="number" min="1" max="12" value="2"></label><label for="nmax">Até<input id="nmax" type="number" min="1" max="12" value="4"></label></div>
 <p class="hint">Use o mesmo número nos dois campos para uma quantidade fixa.</p></fieldset>
@@ -39,18 +43,24 @@
 </main>
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=4"></script>
+<script src="ficha.js?v=5"></script>
 <script src="conta.js?v=4"></script>
-<script src="comum.js?v=4"></script>
+<script src="srd.js?v=5"></script>
+<script src="dh.js?v=5"></script>
+<script src="comum.js?v=5"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const { AMB, ROLES, POINTS } = Forja;
 const TIERS = { 1: "Nível 1", 2: "Níveis 2 a 4", 3: "Níveis 5 a 7", 4: "Níveis 8 a 10" };
+const EVTS = { 0: "Só inimigos", 1: "Inimigos e eventos", 2: "Só eventos" };
+const EVT_HINT = { 0: "Todo encontro é uma luta.", 1: "Cerca de 4 em cada 10 linhas são eventos de estrada, sem combate.", 2: "Só coisas que o grupo encontra no caminho: pessoas, clima, achados, presságios." };
 /* quantas cópias do mesmo monstro cabem num encontro, por função */
 const CAP = { solo: 1, leader: 1, bruiser: 3, support: 3, social: 3, horde: 3, ranged: 4, skulk: 4, standard: 6, minion: 12 };
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 function radios(box, name, items, def) {
   for (const [k, label] of items) {
@@ -61,85 +71,227 @@ function radios(box, name, items, def) {
 }
 radios("terrenos", "terreno", Object.entries(AMB), "floresta");
 radios("tiers", "tier", [1, 2, 3, 4].map(k => [k, "Tier " + k]), 1);
+radios("evts", "evt", Object.entries(EVTS), 1);
 radios("kinds", "kinds", [[1, "Um"], [2, "Até 2"], [3, "Até 3"]], 2);
 radios("dice", "dice", [4, 6, 8, 10, 12, 20].map(k => [k, "d" + k]), 8);
 const val = n => document.querySelector(`input[name=${n}]:checked`).value;
 
-let MON = [], rows = [], hit = -1, last = "";
+/* ---------- textos: onde acontece, o que acontece ---------- */
+const LUGAR = {
+  floresta: ["entre as árvores", "numa clareira", "à beira da trilha"], planicie: ["no meio do campo aberto", "perto de uma estrada de terra", "ao lado de um celeiro vazio"],
+  colina: ["no alto de uma colina", "num vale entre morros", "ao lado de um muro de pedras"], montanha: ["numa trilha estreita", "perto de um desfiladeiro", "sob um paredão de pedra"],
+  pantano: ["sobre as tábuas podres", "entre a névoa e a lama", "perto de uma poça escura"], deserto: ["entre as dunas", "junto a um poço quase seco", "sob o sol a pino"],
+  artico: ["no meio da nevasca", "sobre o gelo rachado", "perto de uma caverna de neve"], costa: ["na praia", "perto das docas", "sobre as rochas molhadas"],
+  agua: ["num barco à deriva", "perto de um recife", "sobre uma ponte baixa"], subterraneo: ["num túnel úmido", "perto de uma caverna iluminada por cogumelos", "num cruzamento de galerias"],
+  cidade: ["numa viela", "na praça do mercado", "perto de um portão da cidade"], ruinas: ["entre colunas quebradas", "num corredor desabado", "numa sala cheia de entulho"],
+  planos: ["num chão que não parece sólido", "sob um céu de cor errada", "perto de uma fenda no ar"] };
+const lugar = t => pick(LUGAR[t] || ["pelo caminho"]);
+/* cada situação de combate tem a forma para vários inimigos e para um só */
+const SITU = [
+  ["Os inimigos emboscam o grupo {l}, saindo do esconderijo assim que alguém baixa a guarda.", "O inimigo embosca o grupo {l}, saindo do esconderijo assim que alguém baixa a guarda."],
+  ["Os inimigos disputam um território {l}, e o grupo chega no meio da briga.", "O inimigo defende um território {l}, e o grupo invade sem perceber."],
+  ["O grupo encontra {l} rastros frescos e um silêncio estranho. Pouco depois, os inimigos atacam.", "O grupo encontra {l} rastros frescos e um silêncio estranho. Pouco depois, o inimigo ataca."],
+  ["Os inimigos guardam algo valioso {l} e avançam contra quem se aproxima.", "O inimigo guarda algo valioso {l} e avança contra quem se aproxima."],
+  ["Os inimigos perseguem um viajante assustado {l}, que corre até o grupo pedindo ajuda.", "O inimigo persegue um viajante assustado {l}, que corre até o grupo pedindo ajuda."],
+  ["Os inimigos saqueiam os restos de uma caravana {l}; ao notar o grupo, atacam.", "O inimigo vasculha os restos de uma caravana {l}; ao notar o grupo, ataca."],
+  ["Ao anoitecer, os inimigos cercam o acampamento do grupo {l}.", "Ao anoitecer, o inimigo ronda o acampamento do grupo {l} e ataca quando o fogo baixa."],
+  ["O tempo fecha {l} e os inimigos surgem no meio dele, dificultando a fuga.", "O tempo fecha {l} e o inimigo surge no meio dele, dificultando a fuga."],
+  ["Os inimigos observam o grupo {l} e só atacam quando alguém se separa dos outros.", "O inimigo observa o grupo {l} e só ataca quando alguém se separa dos outros."],
+  ["Os inimigos bloqueiam o caminho {l} e exigem comida, ouro ou um refém antes de deixar o grupo passar.", "O inimigo bloqueia o caminho {l} e exige comida, ouro ou um refém antes de deixar o grupo passar."] ];
+/* eventos de estrada: [título, o que ocorre] */
+const EV = [
+  ["Viajante em apuros", "Um viajante pede ajuda {l}: perdeu a carga e tem medo de seguir sozinho. Ele sabe algo útil, mas hesita em contar."],
+  ["Mercador ambulante", "Um mercador oferece mercadorias estranhas {l}. Os preços são baixos demais para serem honestos."],
+  ["Patrulha desconfiada", "Uma patrulha para o grupo {l} e faz perguntas. Eles procuram alguém parecido com um dos personagens."],
+  ["Pedágio", "Alguém cobra passagem {l}, alegando ser dono do caminho. Não tem papel, mas tem amigos por perto."],
+  ["Caminho bloqueado", "Um desabamento fecha o caminho {l}. Contornar custa tempo; atravessar pede uma rolagem de Agilidade ou Força."],
+  ["Mudança de tempo", "O tempo vira {l}. Quem não buscar abrigo marca 1 Estresse."],
+  ["Acampamento abandonado", "O grupo encontra {l} restos de um acampamento largado às pressas. Há pistas do que aconteceu, e algo ainda está quente."],
+  ["Rastros estranhos", "Rastros que não combinam com nenhuma criatura conhecida cruzam o caminho {l}. Quem segue encontra algo; quem ignora é seguido."],
+  ["Peregrinos", "Peregrinos dividem o fogo com o grupo {l} e contam uma história que parece falar de um dos personagens."],
+  ["Criatura ferida", "Uma criatura ferida {l} não ataca. Se for ajudada, lembrará do favor."],
+  ["Presságio", "Um sinal estranho aparece {l}: aves em silêncio, sombras na direção errada. Todos ficam inquietos e o mestre ganha 1 Medo."],
+  ["Esconderijo", "Algo brilha {l}: um pequeno esconderijo com provisões. Levar tudo atrai atenção de quem o fez."],
+  ["Disputa por um achado", "Duas pessoas discutem {l} sobre quem é dono de um achado. Ambas pedem que o grupo decida."],
+  ["Mensageiro exausto", "Um mensageiro desaba {l} com uma carta que não é para o grupo, mas leva o nome de alguém conhecido."],
+  ["Vozes conhecidas", "Vozes de alguém que o grupo conhece ecoam {l}. Não há ninguém ali."],
+  ["Fonte de descanso", "Uma fonte {l} promete descanso. Quem bebe limpa 1 Estresse, mas sonha com algo perturbador."],
+  ["Desafio de duelista", "Um duelista itinerante desafia o grupo {l}. Ele só quer honra, mas o orgulho dele não perdoa recusa."],
+  ["Armadilha antiga", "Uma armadilha esquecida {l} ainda funciona. Quem a notar a tempo pode usá-la contra alguém."],
+  ["Criança perdida", "Uma criança sozinha {l} diz que se perdeu da família. Ela sabe mais do que deveria."],
+  ["Caravana atolada", "Uma caravana está atolada {l}. Ajudar rende gratidão e atrasa o grupo; ignorar rende só poeira."],
+  ["Fumaça ao longe", "Uma coluna de fumaça sobe ao longe. Pode ser um vilarejo em chamas, um sinal ou uma isca."],
+  ["Bardo viajante", "Um bardo itinerante toca {l} e troca histórias por comida. Uma das canções é sobre o destino do grupo."],
+  ["Marco antigo", "Um monumento coberto de símbolos surge {l}. Quem decifra um deles aprende algo sobre a região."],
+  ["Curandeiro itinerante", "Um curandeiro oferece ajuda {l}, mas pede um favor em troca, para depois."] ];
+const EVT = {
+  floresta: [["Árvore marcada", "Uma árvore {l} traz o símbolo de um bando de caçadores; seguir a marca leva a um acampamento, ou a uma armadilha."]],
+  planicie: [["Poeira na estrada", "Uma nuvem de poeira se aproxima {l}: cavaleiros, rebanho ou algo pior. Dá tempo de se esconder, mas não de decidir."]],
+  colina: [["Pastor e o lobo", "Um pastor {l} jura que algo leva as ovelhas à noite e pede ajuda para vigiar."]],
+  montanha: [["Avalanche à vista", "A neve solta {l} avisa que a trilha vai ceder. Quem correr passa; quem hesitar paga com dano ou tempo."]],
+  pantano: [["Luzes no pântano", "Luzes pálidas dançam {l}. Quem as segue encontra algo perdido, mas volta mudado."]],
+  deserto: [["Miragem", "Uma cidade inteira aparece ao longe {l}. O grupo gasta água para chegar e descobre se é real."]],
+  artico: [["Frio cortante", "O vento gela {l}. Sem abrigo ou fogo, o grupo marca 1 Estresse; com um bom plano, ganha uma vantagem."]],
+  costa: [["Naufrágio recente", "Destroços e barris chegam à margem {l}. Alguém ainda respira, e alguém já veio recolher o que sobrou."]],
+  agua: [["Correnteza traiçoeira", "A água muda de ritmo {l}, e a embarcação gira. Uma rolagem de Instinto evita perder a carga."]],
+  subterraneo: [["Ar viciado", "O ar fica pesado {l}. As tochas tremem e algo ao longe responde ao som do grupo."]],
+  cidade: [["Procissão ou revolta", "Uma multidão toma a rua {l}. Cantam ou gritam, e o grupo precisa decidir de que lado está."]],
+  ruinas: [["Eco antigo", "Algo {l} ainda guarda a memória de quem viveu ali: uma cena se repete, e o grupo pode interferir nela."]],
+  planos: [["Gravidade errada", "O chão {l} deixa de obedecer. O grupo precisa achar um ponto firme antes que o lugar mude de novo."]] };
+
+/* ---------- estado ---------- */
+let MON = [], rows = [], hit = -1, last = "", pool = [], envs = [], env = null, envAt = null;
 const num = (id, lo, hi) => Math.min(hi, Math.max(lo, parseInt($(id).value) || lo));
 const settings = () => {
   let a = num("nmin", 1, 12), b = num("nmax", 1, 12); if (b < a) [a, b] = [b, a];
-  return { terreno: val("terreno"), tier: +val("tier"), min: a, max: b, kinds: +val("kinds"), faces: +val("dice"), pcs: num("pcs", 1, 8) };
+  return { terreno: val("terreno"), tier: +val("tier"), evt: +val("evt"), min: a, max: b, kinds: +val("kinds"), faces: +val("dice"), pcs: num("pcs", 1, 8) };
 };
+const envMons = tier => {
+  if (!env) return [];
+  const all = (env.adversarios || []).map(k => Forja.byEn(MON, k)).filter(Boolean);
+  const same = all.filter(m => m.tier === tier);
+  return same.length ? same : all;
+};
+const fixEnv = tier => Forja.fixer({ tier, int: env && Forja.INT[env.int] ? env.int : "Padrão" });
 
-function genRow(pool, N, maxKinds) {
-  const K = Math.min(1 + rnd(maxKinds), N, pool.length);
-  const row = new Map(shuffle(pool).slice(0, K).map(m => [m, 1]));
+/* ---------- geração ---------- */
+function genRow(pl, N, maxKinds) {
+  const K = Math.min(1 + rnd(maxKinds), N, pl.length);
+  const row = new Map(shuffle(pl).slice(0, K).map(m => [m, 1]));
   let rest = N - K, guard = 0;
   while (rest > 0 && guard++ < 300) {
     const open = [...row.keys()].filter(m => row.get(m) < (CAP[m.r] || 4));
     if (open.length) { const m = pick(open); row.set(m, row.get(m) + 1); rest--; continue; }
-    const extra = shuffle(pool).find(m => !row.has(m));
+    const extra = shuffle(pl).find(m => !row.has(m));
     if (!extra) break;
     row.set(extra, 1); rest--;
   }
   return [...row].map(([m, n]) => ({ m, n })).sort((a, b) => (POINTS[b.m.r] || 2) - (POINTS[a.m.r] || 2));
 }
-const sig = r => r.map(x => x.m.en + x.n).sort().join("|");
-function pts(row, pcs) { return row.reduce((s, x) => s + (x.m.r === "minion" ? Math.ceil(x.n / pcs) : (POINTS[x.m.r] || 2) * x.n), 0); }
-let pool = [];
+function describeFight(mons, s) {
+  const total = mons.reduce((n, x) => n + x.n, 0), sit = pick(SITU)[total > 1 ? 0 : 1].replace("{l}", lugar(s.terreno));
+  const extra = env && env.impulsos && env.impulsos.length && Math.random() < .5 ? ` O ambiente “${env.nome}” empurra a cena para: ${pick(env.impulsos)}.` : "";
+  return sit + extra;
+}
+function genEvent(s) {
+  const L = lugar(s.terreno), habs = env && Array.isArray(env.habilidades) ? env.habilidades.filter(h => h && h.nome && h.texto) : [];
+  if (habs.length && Math.random() < .45) {
+    const h = pick(habs), f = fixEnv(s.tier);
+    return { kind: "event", t: `Perigo do ambiente: ${h.nome}`, d: `Em “${env.nome}”, ${L}, algo se manifesta. ${f(h.texto)}` };
+  }
+  const e = pick([...EV, ...(EVT[s.terreno] || [])]);
+  return { kind: "event", t: e[0], d: cap1(e[1].replace("{l}", L)) };
+}
+const sig = r => r.kind === "event" ? "ev:" + r.t + r.d.slice(0, 30) : r.mons.map(x => x.m.en + x.n).sort().join("|");
+function newRow(s, skip) {
+  const used = new Set(rows.filter((_, i) => i !== skip).map(sig));
+  const wantEvent = s.evt === 2 || (s.evt === 1 && Math.random() < .4);
+  let r;
+  for (let t = 0; t < 25; t++) {
+    const fights = !wantEvent && pool.length;
+    if (fights) {
+      const own = envMons(s.tier), pl = own.length && Math.random() < .65 ? own : pool;
+      const mons = genRow(pl, s.min + rnd(s.max - s.min + 1), s.kinds);
+      r = { kind: "fight", mons, d: describeFight(mons, s) };
+    } else r = genEvent(s);
+    if (!used.has(sig(r))) break;
+  }
+  return r;
+}
 function generate() {
   const s = settings(), p = Forja.pool(MON, s.terreno, s.tier);
   pool = p.list; rows = []; hit = -1; $("rolled").hidden = true;
   for (let i = 0; i < s.faces; i++) rows.push(newRow(s, i));
   render(p.widened);
 }
-function newRow(s, skip) {
-  if (!pool.length) return [];
-  const used = new Set(rows.filter((_, i) => i !== skip).map(sig));
-  let r;
-  for (let t = 0; t < 25; t++) { r = genRow(pool, s.min + rnd(s.max - s.min + 1), s.kinds); if (!used.has(sig(r))) break; }
-  return r;
-}
-const label = row => row.map(x => `${x.n}× ${x.m.n}`).join(", ");
+const pts = (row, pcs) => row.kind === "event" ? 0 : row.mons.reduce((s, x) => s + (x.m.r === "minion" ? Math.ceil(x.n / pcs) : (POINTS[x.m.r] || 2) * x.n), 0);
+const label = row => row.kind === "event" ? row.t : row.mons.map(x => `${x.n}× ${x.m.n}`).join(", ");
 const budget = pcs => 3 * pcs + 2;
 
+/* ---------- desenho ---------- */
 function render(widened) {
   const s = settings(), t = $("table"); t.textContent = "";
-  $("title").textContent = `${AMB[s.terreno]} · Tier ${s.tier} · d${s.faces}`;
+  $("title").textContent = `${env ? env.nome + " · " : ""}${AMB[s.terreno]} · Tier ${s.tier} · d${s.faces}`;
   $("roll").textContent = `Rolar d${s.faces}`;
-  $("poolNote").textContent = pool.length
-    ? `${pool.length} monstros disponíveis neste terreno${widened === true ? ` (poucos no Tier ${s.tier}, então incluí os tiers vizinhos)` : ` no Tier ${s.tier}`}. Orçamento de referência para ${s.pcs} personagens: ${budget(s.pcs)} pontos.`
-    : "Não há monstros para este terreno e tier. Troque o tier.";
+  const fightsOn = s.evt !== 2;
+  $("poolNote").textContent = fightsOn
+    ? (pool.length
+      ? `${pool.length} monstros disponíveis neste terreno${widened === true ? ` (poucos no Tier ${s.tier}, então incluí os tiers vizinhos)` : ` no Tier ${s.tier}`}${env && envMons(s.tier).length ? `, e os adversários do ambiente aparecem com mais frequência` : ""}. Orçamento de referência para ${s.pcs} personagens: ${budget(s.pcs)} pontos.`
+      : "Não há monstros para este terreno e tier. Troque o tier ou use só eventos.")
+    : "Só eventos: nenhuma luta nesta tabela.";
   const head = el("tr"); for (const h of [`d${s.faces}`, "Encontro", "Pontos"]) head.append(el("th", h)); t.append(head);
   rows.forEach((row, i) => {
     const tr = el("tr", null, i === hit ? "hit" : ""), items = el("div", null, "items"), p = pts(row, s.pcs);
-    for (const x of row) { const a = el("a"); a.href = Forja.link(x.m); a.target = "_blank"; a.rel = "noopener"; a.title = `${ROLES[x.m.r] || ""} · ND ${x.m.c} · T${x.m.tier}`; a.append(el("b", `${x.n}× `), x.m.n); items.append(a); }
+    if (row.kind === "event") items.append(el("b", `Evento · ${row.t}`));
+    else for (const x of row.mons) {
+      const a = el("a"); a.href = "#"; a.onclick = ev => { ev.preventDefault(); Ficha.abrir(x.m); };
+      a.title = `Ver a ficha · ${ROLES[x.m.r] || ""} · ${Forja.kind(x.m)} · T${x.m.tier}`; a.append(el("b", `${x.n}× `), x.m.n); items.append(a);
+    }
     const c1 = el("td", String(i + 1)), c2 = el("td"), c3 = el("td"), re = el("button", "Outro", "x");
     re.type = "button"; re.setAttribute("aria-label", `Sortear outro encontro para a linha ${i + 1}`);
     re.onclick = () => { rows[i] = newRow(settings(), i); render(widened); };
-    c2.append(items); c3.append(el("div", `${p} pts`, "pts" + (p > budget(s.pcs) ? " over" : "")), re);
+    c2.append(items, el("p", row.d, "note")); c2.lastChild.style.margin = "4px 0 0";
+    c3.append(el("div", row.kind === "event" ? "sem combate" : `${p} pts`, "pts" + (p > budget(s.pcs) ? " over" : "")), re);
     tr.append(c1, c2, c3); t.append(tr);
   });
-  last = `Encontros aleatórios: ${AMB[s.terreno]}, Tier ${s.tier}, d${s.faces}\n` + rows.map((r, i) => `${i + 1}. ${label(r)} (${pts(r, s.pcs)} pts)`).join("\n");
+  last = `Encontros aleatórios: ${env ? env.nome + ", " : ""}${AMB[s.terreno]}, Tier ${s.tier}, d${s.faces}\n` + rows.map((r, i) => `${i + 1}. ${label(r)}${r.kind === "event" ? "" : ` (${pts(r, s.pcs)} pts)`}\n   ${r.d}`).join("\n");
+}
+let ctl = null;
+function narrar(row, s, box) {
+  const b = el("button", "Narrar com o Gemini"); b.type = "button"; const note = el("p", "", "note");
+  let has = false; try { has = !!localStorage.getItem("gkey"); } catch {}
+  if (!has) { note.textContent = "Para reescrever a cena com o Gemini, salve sua chave em Ambientes (marque “Lembrar a chave neste navegador”)."; box.append(note); return; }
+  b.onclick = async () => {
+    b.disabled = true; note.textContent = "Escrevendo a cena…"; ctl = new AbortController();
+    const quem = row.kind === "event" ? `Evento sem combate: ${row.t}.` : `Adversários: ${label(row)}.`;
+    const prompt = `Você é mestre de Daggerheart. Escreva, em português do Brasil, de 3 a 5 frases, a cena de um encontro aleatório durante a viagem do grupo.
+Terreno: ${AMB[s.terreno]}. Tier ${s.tier}.${env ? `\nAmbiente: ${env.nome}. ${env.descricao || ""}` : ""}
+${quem}
+Rascunho do que ocorre: ${row.d}
+Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou gancho para os jogadores. Não invente regras nem números. Responda só com o texto da cena.`;
+    try { row.d = await Forja.ask(prompt, ctl.signal); note.textContent = "Cena reescrita pelo Gemini."; box.querySelector(".scene").textContent = row.d; render(Forja.pool(MON, s.terreno, s.tier).widened); }
+    catch (e) { note.textContent = e.message === "sem chave" ? "Salve a chave em Ambientes." : e instanceof TypeError ? "Sem conexão com o Gemini." : e.message; }
+    b.disabled = false;
+  };
+  box.append(b, note);
 }
 $("roll").onclick = () => {
   if (!rows.length) return;
   const s = settings(); hit = rnd(rows.length); render(pool.length && Forja.pool(MON, s.terreno, s.tier).widened);
   const row = rows[hit], b = $("rolled"); b.hidden = false; b.textContent = "";
-  b.append(el("div", `Rolou ${hit + 1} no d${s.faces}`, "sub"), el("div", label(row), "big"), el("div", `${pts(row, s.pcs)} pontos de batalha (referência: ${budget(s.pcs)})`, "pts"));
+  b.append(el("div", `Rolou ${hit + 1} no d${s.faces}`, "sub"), el("div", label(row), "big"), el("p", row.d, "scene"),
+    el("div", row.kind === "event" ? "Evento sem combate" : `${pts(row, s.pcs)} pontos de batalha (referência: ${budget(s.pcs)})`, "pts"));
+  narrar(row, s, b);
   const tr = $("table").querySelector("tr.hit"); if (tr && innerWidth < 921) tr.scrollIntoView({ block: "nearest", behavior: "smooth" });
 };
 $("again").onclick = generate;
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(last); $("copy").textContent = "Copiado"; setTimeout(() => $("copy").textContent = "Copiar", 1500); } catch { const b = el("textarea"); b.value = last; $("table").after(b); b.select(); } };
-$("png").onclick = () => { const s = settings(); baixarPNG("Encontros " + AMB[s.terreno], `Tier ${s.tier} · d${s.faces}`, rows.map((r, i) => ({ titulo: `${i + 1}`, texto: `${label(r)}  (${pts(r, s.pcs)} pts)` }))); };
+$("png").onclick = () => { const s = settings(); baixarPNG("Encontros " + (env ? env.nome : AMB[s.terreno]), `Tier ${s.tier} · d${s.faces}`, rows.flatMap((r, i) => [{ titulo: `${i + 1}`, texto: `${label(r)}${r.kind === "event" ? "" : `  (${pts(r, s.pcs)} pts)`}` }, { texto: r.d, italico: 1, cor: "cinza" }])); };
 
-for (const id of ["terrenos", "tiers", "kinds", "dice"]) $(id).addEventListener("change", () => { $("tierHint").textContent = TIERS[val("tier")]; if (MON.length) generate(); });
+/* ---------- ambientes salvos ---------- */
+function loadEnvs(items, status) {
+  const sel = $("envSel"), cur = envAt;
+  envs = items.filter(it => it.data && it.data.nome);
+  sel.textContent = ""; sel.append(Object.assign(el("option", "Nenhum: usar só o terreno e o tier"), { value: "" }));
+  envs.forEach((it, i) => { const o = el("option", `${it.data.nome} · Tier ${it.data.tier}`); o.value = i; sel.append(o); });
+  $("envHint").textContent = envs.length ? "Ao escolher, o terreno e o tier mudam para os do ambiente, e os adversários e perigos dele entram na tabela." : "Nenhum ambiente salvo ainda. Gere e salve um em Ambientes. " + status;
+  const i = cur == null ? -1 : envs.findIndex(it => it.at === cur);
+  if (i >= 0) { sel.value = i; env = envs[i].data; } else if (cur != null) { env = null; envAt = null; }
+}
+function setRadio(name, v) { const r = document.querySelector(`input[name=${name}][value="${v}"]`); if (r) r.checked = true; }
+$("envSel").addEventListener("change", () => {
+  const v = $("envSel").value; env = v === "" ? null : envs[+v].data; envAt = v === "" ? null : envs[+v].at;
+  if (env) { if (env.terreno && AMB[env.terreno]) setRadio("terreno", env.terreno); setRadio("tier", Math.min(4, Math.max(1, +env.tier || 1))); }
+  $("tierHint").textContent = TIERS[val("tier")]; if (MON.length) generate();
+});
+try { Conta.store("ambientes", "env", loadEnvs); } catch {}
+
+for (const id of ["terrenos", "tiers", "kinds", "dice", "evts"]) $(id).addEventListener("change", () => { $("tierHint").textContent = TIERS[val("tier")]; $("evtHint").textContent = EVT_HINT[val("evt")]; if (MON.length) generate(); });
 for (const id of ["nmin", "nmax"]) $(id).addEventListener("change", () => { if (MON.length) generate(); });
 $("pcs").addEventListener("change", () => { if (MON.length) render(Forja.pool(MON, settings().terreno, settings().tier).widened); });
-$("tierHint").textContent = TIERS[1];
+$("tierHint").textContent = TIERS[1]; $("evtHint").textContent = EVT_HINT[1];
 $("title").textContent = "Carregando o bestiário…";
-Forja.load().then(l => { MON = l; generate(); }).catch(() => { $("title").textContent = "Não consegui carregar o bestiário (srd.json)."; });
+Forja.load().then(l => { MON = l; generate(); }).catch(() => { $("title").textContent = "Não consegui carregar o bestiário (srd.js). Confira se srd.js e dh.js estão na mesma pasta do site."; });
 </script>
 </body>
 </html>

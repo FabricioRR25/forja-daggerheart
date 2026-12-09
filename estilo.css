@@ -210,3 +210,9 @@ dialog.conta p{margin:0 0 14px;color:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:12px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ficha de adversário em janela */
+dialog.ficha{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--panel);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.ficha::backdrop{background:rgba(10,8,20,.6)}
+dialog.ficha .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+dialog.ficha .feat{border-top:1px solid var(--line)}

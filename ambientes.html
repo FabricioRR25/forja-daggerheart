@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script src="portao.js?v=4"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forja de Ambientes</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
@@ -42,8 +43,11 @@
 </main>
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=4"></script>
+<script src="ficha.js?v=5"></script>
 <script src="conta.js?v=4"></script>
-<script src="comum.js?v=4"></script>
+<script src="srd.js?v=5"></script>
+<script src="dh.js?v=5"></script>
+<script src="comum.js?v=5"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -55,16 +59,10 @@ const CENAS = {
   "Travessia": "Atravessar o lugar é o desafio.",
   "Evento": "Um acontecimento, mais que um espaço físico." };
 const TIERS = { 1: "Nível 1", 2: "Níveis 2 a 4", 3: "Níveis 5 a 7", 4: "Níveis 8 a 10" };
-const DIF = { 1: 11, 2: 14, 3: 17, 4: 20 };
-const INT = {
-  "Branda": { mod: -1, slots: [["Passiva", 0], ["Ação", 0], ["Reação", 1]], dmg: { 1: ["1d6+1", "1d6+3"], 2: ["2d6+3", "2d8+2"], 3: ["3d8+3", "3d8+3"], 4: ["4d8+3", "4d8+6"] } },
-  "Padrão": { mod: 0, slots: [["Passiva", 0], ["Ação", 0], ["Ação", 1], ["Reação", 0]], dmg: { 1: ["1d6+2", "1d8+2"], 2: ["2d8+2", "2d10+1"], 3: ["3d8+3", "3d10+1"], 4: ["4d8+6", "4d10+5"] } },
-  "Brutal": { mod: 1, slots: [["Passiva", 0], ["Ação", 0], ["Ação", 1], ["Reação", 0], ["Ação", 2]], dmg: { 1: ["1d8+2", "1d8+3"], 2: ["2d8+4", "2d10+2"], 3: ["3d8+4", "3d10+1"], 4: ["4d10+4", "4d10+10"] } } };
+const { DIF, INT, tabela, fixer } = Forja;
 
 let MON = [];
-const monByEn = en => MON.find(m => m.en === en);
-const tabela = (tier, int) => ({ dif: DIF[tier] + INT[int].mod, dmg: INT[int].dmg[tier], slots: INT[int].slots });
-const fixer = env => { const t = tabela(env.tier, env.int); return x => String(x || "").replace(/\{DANO_FORTE\}/g, t.dmg[1]).replace(/\{DANO\}/g, t.dmg[0]).replace(/\{DIF\}/g, t.dif); };
+const monByEn = k => Forja.byEn(MON, k);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* formulário */
@@ -125,7 +123,7 @@ function build(raw, c) {
   const slots = INT[c.int].slots, strip = x => s(x).replace(/\d+d\d+(\s*\+\s*\d+)?(?=\s+(de\s+)?dano)/gi, "{DANO}");
   const found = [];
   for (const a of (Array.isArray(raw.adversarios) ? raw.adversarios : [])) {
-    const m = MON.find(m => plain(m.n) === plain(s(a)) || plain(m.en) === plain(s(a)));
+    const m = MON.find(m => plain(m.n) === plain(s(a)) || plain(m.en) === plain(s(a)) || plain(m.den || "") === plain(s(a)));
     if (m && !found.includes(m.en)) found.push(m.en);
   }
   const adv = found.length ? found : shuffle(Forja.pool(MON, c.terreno, c.tier).list).slice(0, 3).map(m => m.en);
@@ -133,15 +131,19 @@ function build(raw, c) {
     impulsos: (Array.isArray(raw.impulsos) ? raw.impulsos : []).map(s).filter(Boolean), adversarios: adv, esperado: slots.length,
     habilidades: raw.habilidades.slice(0, slots.length).map((h, i) => ({ nome: s(h && h.nome), texto: strip(h && h.texto), perguntas: strip(h && h.perguntas), tipo: slots[i][0], medo: slots[i][1] })) };
 }
-/* ambientes salvos antes desta versão trazem os números já escritos */
+/* ambientes salvos antes desta versão trazem os números já escritos no texto;
+   isso devolve {DANO}/{DANO_FORTE}/{DIF} aos seus lugares para eles voltarem a mudar com o tier/intensidade */
 function normalize(e) {
   if (e.v === 2) return e;
   const old = e.dmg || [];
+  const dif = e.dif;
+  const difRe = dif != null ? new RegExp(`(?<![d\\d])${dif}(?!\\d)`, "g") : null;
   for (const h of e.habilidades || []) {
-    let t = h.texto || "";
-    if (old[1]) t = t.split(old[1]).join("{DANO_FORTE}");
-    if (old[0]) t = t.split(old[0]).join("{DANO}");
-    h.texto = t; h.perguntas = h.perguntas || "";
+    let t = h.texto || "", q = h.perguntas || "";
+    if (old[1]) { t = t.split(old[1]).join("{DANO_FORTE}"); q = q.split(old[1]).join("{DANO_FORTE}"); }
+    if (old[0]) { t = t.split(old[0]).join("{DANO}"); q = q.split(old[0]).join("{DANO}"); }
+    if (difRe) { t = t.replace(difRe, "{DIF}"); q = q.replace(difRe, "{DIF}"); }
+    h.texto = t; h.perguntas = q;
   }
   e.cena = e.cena || e.tipo || "Exploração"; e.terreno = e.terreno || ""; e.adversarios = e.adversarios || []; e.impulsos = e.impulsos || []; e.v = 2;
   return e;
@@ -154,49 +156,69 @@ function asText(e) {
     ...e.habilidades.flatMap(h => [`**${h.nome} (${h.tipo})${h.medo ? ` · Gaste ${h.medo} Medo` : ""}:** ${fix(h.texto)}`, `*${fix(h.perguntas)}*`, ""])].join("\n");
 }
 
-/* bloco de adversários: chips, busca e sugestão */
+/* ao trocar o tier, os adversários também mudam: cada um vira outro da mesma função (se houver) no tier novo */
+function retier(env, k) {
+  const old = env.adversarios.slice(); env.tier = k; env.adversarios = [];
+  if (!MON.length) { env.adversarios = old; return 0; }
+  const own = MON.filter(m => env.terreno && m.a.includes(env.terreno)), out = []; let swapped = 0;
+  const fits = list => shuffle(list.filter(x => x.tier === k && !out.includes(x.en)));
+  for (const key of old) {
+    const m = monByEn(key);
+    if (!m) { out.push(key); continue; }
+    if (m.tier === k) { if (!out.includes(m.en)) out.push(m.en); continue; }
+    const sub = fits(own.filter(x => x.r === m.r))[0] || fits(own)[0] || fits(MON.filter(x => x.r === m.r))[0];
+    if (sub) { out.push(sub.en); swapped++; }
+  }
+  env.adversarios = out;
+  return swapped;
+}
+
+/* bloco de adversários: chips, busca e sugestão (dá para juntar vários, de vários tipos) */
 function advBlock(env) {
   const box = el("div", null, "advs"), head = el("h3"), chips = el("ul", null, "chips");
   const sug = el("button", "Sugerir do terreno", "x"); sug.type = "button";
   sug.disabled = !env.terreno || !MON.length;
   head.append(el("span", "Adversários em potencial"), sug);
+  const wrap = el("div", null, "addwrap"), inp = document.createElement("input"), res = el("ul", null, "sugg");
+  const onlyTier = document.createElement("input"), tl = el("label"); onlyTier.type = "checkbox"; onlyTier.checked = true;
+  tl.style.cssText = "display:flex;flex-direction:row;gap:8px;align-items:center;font-weight:500;margin-top:6px"; tl.append(onlyTier, `Mostrar só adversários do Tier ${env.tier}`);
+  const find = () => {
+    res.textContent = "";
+    const raw = inp.value.trim(), q = plain(raw);
+    if (!MON.length) return;
+    const f = MON.filter(m => !env.adversarios.includes(m.en) && (!onlyTier.checked || m.tier === env.tier) && (!q || plain(m.n + " " + m.en + " " + (m.den || "")).includes(q)))
+      .sort((a, b) => (b.a.includes(env.terreno) - a.a.includes(env.terreno)) || a.n.localeCompare(b.n, "pt")).slice(0, 10);
+    for (const m of f) {
+      const li = el("li"), b = el("button"); b.type = "button";
+      b.append(el("span", m.n), el("small", `${Forja.kind(m)} · T${m.tier}${m.r ? " · " + Forja.ROLES[m.r] : ""}${m.a.includes(env.terreno) ? " · do terreno" : ""}`));
+      b.onclick = () => add(m.en); li.append(b); res.append(li);
+    }
+    if (raw) { const li = el("li"), b = el("button"); b.type = "button"; b.append(el("span", `Adicionar “${raw}” como adversário próprio`)); b.onclick = () => add(raw); li.append(b); res.append(li); }
+  };
   const draw = () => {
     chips.textContent = "";
     if (!env.adversarios.length) chips.append(el("li", "Nenhum ainda. Busque abaixo ou use “Sugerir do terreno”.", "hint"));
     env.adversarios.forEach((k, i) => {
       const m = monByEn(k), li = el("li", null, "mchip" + (m && m.tier !== env.tier ? " off" : ""));
       if (m) {
-        const a = el("a", m.n); a.href = Forja.link(m); a.target = "_blank"; a.rel = "noopener";
-        a.title = m.tier !== env.tier ? `Monstro de Tier ${m.tier}, diferente do ambiente. Abrir a carta.` : "Abrir a carta de Daggerheart";
+        const a = el("a", m.n); a.href = "#"; a.onclick = ev => { ev.preventDefault(); Ficha.abrir(m); };
+        a.title = (m.tier !== env.tier ? `Adversário de Tier ${m.tier}, diferente do ambiente. ` : "") + "Ver a ficha";
         li.append(a, el("small", `T${m.tier}`));
       } else li.append(el("span", k), el("small", "próprio"));
       const x = el("button", "×"); x.type = "button"; x.setAttribute("aria-label", "Remover " + advName(k));
-      x.onclick = () => { env.adversarios.splice(i, 1); draw(); };
+      x.onclick = () => { env.adversarios.splice(i, 1); draw(); find(); };
       li.append(x); chips.append(li);
     });
   };
-  const wrap = el("div", null, "addwrap"), inp = document.createElement("input"), res = el("ul", null, "sugg");
-  inp.type = "search"; inp.placeholder = "Buscar adversário pelo nome…"; inp.setAttribute("aria-label", "Adicionar adversário");
-  const add = k => { if (!env.adversarios.includes(k)) env.adversarios.push(k); inp.value = ""; res.textContent = ""; draw(); inp.focus(); };
-  inp.oninput = () => {
-    res.textContent = "";
-    const raw = inp.value.trim(), q = plain(raw); if (!q) return;
-    const f = MON.filter(m => plain(m.n + " " + m.en).includes(q) && !env.adversarios.includes(m.en))
-      .sort((a, b) => (b.a.includes(env.terreno) - a.a.includes(env.terreno)) || a.n.localeCompare(b.n, "pt")).slice(0, 8);
-    for (const m of f) {
-      const li = el("li"), b = el("button"); b.type = "button";
-      b.append(el("span", m.n), el("small", `ND ${m.c} · T${m.tier}${m.a.includes(env.terreno) ? " · do terreno" : ""}`));
-      b.onclick = () => add(m.en); li.append(b); res.append(li);
-    }
-    const li = el("li"), b = el("button"); b.type = "button"; b.append(el("span", `Adicionar “${raw}” como adversário próprio`));
-    b.onclick = () => add(raw); li.append(b); res.append(li);
-  };
+  const add = k => { if (!env.adversarios.includes(k)) env.adversarios.push(k); draw(); find(); inp.focus(); };
+  inp.type = "search"; inp.placeholder = "Buscar adversário pelo nome… (clique em vários)"; inp.setAttribute("aria-label", "Adicionar adversário");
+  inp.oninput = find; inp.onfocus = find; onlyTier.onchange = find;
   inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const b = res.querySelector("button"); if (b) b.click(); } };
   sug.onclick = () => {
     const free = shuffle(Forja.pool(MON, env.terreno, env.tier).list.filter(m => !env.adversarios.includes(m.en))).slice(0, 3);
-    env.adversarios.push(...free.map(m => m.en)); draw();
+    env.adversarios.push(...free.map(m => m.en)); draw(); find();
   };
-  wrap.append(inp, res); box.append(head, chips, wrap); draw();
+  wrap.append(inp, tl, res); box.append(head, chips, wrap); draw();
   return box;
 }
 
@@ -212,10 +234,18 @@ function show(env, example) {
   for (const k of [1, 2, 3, 4]) {
     const l = el("label"), i = document.createElement("input");
     i.type = "radio"; i.name = "tiersw"; i.value = k; i.checked = env.tier === k;
-    i.onchange = () => { env.tier = k; flash = `Tier ${k}: dificuldade e dano recalculados. Textos e adversários foram mantidos.`; show(env, example); };
+    i.onchange = () => { const n = retier(env, k); flash = `Tier ${k}: dificuldade e dano recalculados${n ? `, e ${n} adversário${n > 1 ? "s" : ""} trocado${n > 1 ? "s" : ""} por ${n > 1 ? "outros" : "outro"} do Tier ${k}` : ""}. Os textos foram mantidos.`; show(env, example); };
     l.append(i, el("span", String(k))); seg.append(l);
   }
-  top.append(sw);
+  const sw2 = el("div", null, "tiersw"), seg2 = el("div", null, "seg"); sw2.append(el("span", "Intensidade"), seg2);
+  seg2.setAttribute("role", "radiogroup"); seg2.setAttribute("aria-label", "Trocar a intensidade deste ambiente");
+  for (const k of Object.keys(INT)) {
+    const l = el("label"), i = document.createElement("input");
+    i.type = "radio"; i.name = "intsw"; i.value = k; i.checked = env.int === k;
+    i.onchange = () => { env.int = k; flash = `Intensidade ${k}: dificuldade e dano recalculados. Textos e adversários foram mantidos.`; show(env, example); };
+    l.append(i, el("span", k)); seg2.append(l);
+  }
+  top.append(sw, sw2);
   const body = el("div", null, "envbody");
   body.append(el("h2", env.nome), el("p", env.descricao, "desc"));
   const st = el("div", null, "stats");
@@ -305,13 +335,13 @@ $("mount").onclick = () => {
 
 /* exemplo inicial, depois que o bestiário carrega */
 const exemplo = () => show({ v: 2, nome: "Ponte das Lanternas Mortas", descricao: "Uma ponte de cordas sobre um abismo, iluminada por lanternas que se apagam sozinhas.", cena: "Travessia", terreno: "montanha", tier: 1, int: "Branda", esperado: 3,
-  impulsos: ["separar o grupo", "testar a coragem"], adversarios: ["Harpy", "Giant Eagle", "Wyvern"].filter(n => monByEn(n)), habilidades: [
+  impulsos: ["separar o grupo", "testar a coragem"], adversarios: ["Harpy", "dh:Giant Eagle", "Wyvern"].filter(n => monByEn(n)), habilidades: [
   { tipo: "Passiva", medo: 0, nome: "Tábuas podres", texto: "Cruzar exige uma Contagem Regressiva de Progresso (4).", perguntas: "Quem construiu esta ponte, e por que a abandonou?" },
   { tipo: "Ação", medo: 0, nome: "Rajada", texto: "Um personagem faz uma rolagem de reação de Agilidade. Se falhar, sofre {DANO} de dano físico ao bater nas cordas.", perguntas: "O que o vento carrega até vocês?" },
   { tipo: "Reação", medo: 1, nome: "Escuridão súbita", texto: "Quando alguém falha com Medo, as lanternas se apagam. Todos ficam Vulneráveis até alguém reacender uma delas.", perguntas: "Que voz se ouve no escuro?" }] }, true);
 exemplo();
 Forja.load().then(l => { MON = l; if (cur && cur.nome === "Ponte das Lanternas Mortas") exemplo(); })
-  .catch(() => { $("status").textContent = "Não consegui carregar o bestiário (srd.json). Confira se o arquivo está na mesma pasta do site."; });
+  .catch(() => { $("status").textContent = "Não consegui carregar o bestiário (srd.js). Confira se os arquivos srd.js e dh.js estão na mesma pasta do site."; });
 </script>
 </body>
 </html>
