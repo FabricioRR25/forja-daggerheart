@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script src="portao.js?v=4"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapas Aleatórios</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=12">
+</head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html" aria-current="page">Mapas</a></nav></div></header>
+<main>
+<div class="pagehead"><div><h1>Mapas Aleatórios</h1><p>Gere uma masmorra ou caverna em traço de caneta, sempre diferente, e peça ao Gemini para descrever as salas com base no seu ambiente.</p></div></div>
+<div class="cols side">
+<form id="form" class="panel field" onsubmit="return false">
+<h2><i>1</i> Monte o mapa</h2>
+<fieldset><legend>Ambiente salvo (opcional)</legend><select id="envSel" aria-label="Ambiente salvo"><option value="">Nenhum: só gerar o desenho</option></select>
+<p class="hint" id="envHint">Com um ambiente escolhido, o Gemini descreve cada sala usando o clima, os perigos e os adversários dele.</p></fieldset>
+<div class="grid two"><label>Tipo<select id="tipo"><option value="masmorra">Masmorra (salas e corredores)</option><option value="caverna">Caverna</option></select></label>
+<label>Tamanho<select id="tam"><option value="p">Pequeno</option><option value="m" selected>Médio</option><option value="g">Grande</option></select></label>
+<label>Salas<select id="disp"><option value="esparsa">Esparsas</option><option value="media" selected>Equilibradas</option><option value="densa">Densas</option></select></label>
+<label>Formato<select id="forma"><option value="rect">Retangular</option><option value="round">Redondo</option><option value="cross">Em cruz</option></select></label>
+<label class="so-masmorra">Corredores<select id="corr"><option value="reto">Retos</option><option value="torto" selected>Tortuosos</option></select></label>
+<label class="so-masmorra">Becos sem saída<select id="becos"><option value="nenhum">Nenhum</option><option value="alguns" selected>Alguns</option><option value="varios">Vários</option></select></label>
+<label class="so-masmorra">Portas secretas<select id="secr"><option value="nenhuma">Nenhuma</option><option value="algumas" selected>Algumas</option><option value="muitas">Muitas</option></select></label>
+<label>Semente (opcional)<input id="seed" type="text" placeholder="vazio = sempre novo" autocomplete="off"></label></div>
+<label class="chk so-masmorra"><input type="checkbox" id="esc" checked> Escadas</label>
+<label class="chk so-masmorra"><input type="checkbox" id="col" checked> Colunas nas salas grandes</label>
+<button class="main" id="gerar" type="button" style="width:100%">Gerar mapa novo</button>
+<p class="hint" style="margin:0">Cada clique sorteia um desenho diferente. Para refazer um mapa de que gostou, digite a semente dele no campo acima.</p>
+<hr>
+<h2><i>2</i> Descreva as salas</h2>
+<button type="button" id="desc" style="width:100%">Descrever salas com o Gemini</button>
+<button type="button" id="stop" hidden style="width:100%">Parar</button>
+<p id="status" role="status" class="note" style="margin:0"></p>
+<div id="manual" hidden class="field"><label for="resp">Resposta da IA<textarea id="resp" placeholder="Cole aqui a resposta que a IA devolver"></textarea></label><button type="button" id="mount">Aplicar descrições</button></div>
+</form>
+<div class="stack">
+<section class="panel" aria-live="polite"><div class="maphead"><h2 id="titulo">Mapa</h2><span class="note" id="info"></span></div>
+<canvas id="cv" role="img" aria-label="Mapa gerado"></canvas>
+<div class="actions"><button class="main" id="png" type="button">Baixar imagem</button><button id="copiar" type="button">Copiar semente</button></div></section>
+<section class="panel"><h2>Legenda</h2><div id="legenda"></div><div class="actions"><button id="copiaLeg" type="button">Copiar legenda</button></div></section>
+</div>
+</div>
+<footer>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</footer>
+</main>
+<script src="config.js?v=4"></script>
+<script src="imagem.js?v=4"></script>
+<script src="ficha.js?v=5"></script>
+<script src="condicoes.js?v=2"></script>
+<script src="conta.js?v=4"></script>
+<script src="srd.js?v=5"></script>
+<script src="dh.js?v=5"></script>
+<script src="comum.js?v=5"></script>
+<script src="mapa.js?v=1"></script>
+</body>
+</html>

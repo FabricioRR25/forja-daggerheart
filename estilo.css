@@ -40,8 +40,8 @@ h1,h2,h3{margin:0}
 @media (max-width:700px){
  .topbar-in{column-gap:12px}
  .brand{order:1;padding:10px 0 4px}.conta-btn{order:2}
- .topnav{order:3;flex-basis:100%;margin:0 -8px;padding-bottom:6px}
- .topnav a{flex:1;text-align:center;padding:8px 6px}}
+ .topnav{order:3;flex-basis:100%;margin:0 -8px;gap:2px;padding-bottom:6px}
+ .topnav a{flex:1;text-align:center;padding:8px 2px;font-size:12.5px;white-space:nowrap}}
 
 /* página */
 main{max-width:1180px;margin:0 auto;display:grid;gap:22px;padding-block:28px 56px;
@@ -266,3 +266,16 @@ button.cond:hover,button.cond:focus-visible{color:var(--accent);background:var(-
 dialog.cond-modal .actions{align-items:center}
 .cond-outras{display:flex;gap:6px;flex-wrap:wrap}
 .cond-outras button{min-height:34px;padding:4px 12px}
+
+/* mapas */
+#cv{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:8px}
+.maphead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.maphead h2{margin:0 0 10px}
+label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}
+label.chk input{width:auto;min-height:0}
+[hidden]{display:none !important}
+.leg{padding:12px 0;border-top:1px solid var(--line)}
+.leg:first-of-type{border-top:0}
+.leg-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.leg-h small{color:var(--muted)}
+.leg p{margin:4px 0 0}
