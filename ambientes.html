@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forja de Ambientes</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html" aria-current="page">Ambientes</a><a href="encontros.html">Encontros</a></nav></div></header>
@@ -266,13 +266,42 @@ function advBlock(env) {
   return box;
 }
 
+/* edição: um lápis ao lado de cada campo troca o texto por uma caixa de edição */
+const LAPIS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+let cur = null, curEx = false, curItem = null, flash = "";
+/* node = como o campo aparece; valor = texto cru; opc = {multi, opcoes, nota, vazio}; salvar(novo) grava no ambiente */
+function edit(label, node, valor, opc, salvar, inline) {
+  const row = el("div", null, "edrow" + (inline ? " in" : "")); row.append(node);
+  if (curEx) return row;
+  const b = el("button"); b.type = "button"; b.className = "lapis"; b.title = "Editar " + label; b.setAttribute("aria-label", "Editar " + label); b.innerHTML = LAPIS;
+  b.onclick = () => {
+    const ed = el("div", null, "editor"); let f;
+    if (opc.opcoes) { f = document.createElement("select"); for (const [v, t] of opc.opcoes) f.add(new Option(t, v)); f.value = valor; }
+    else if (opc.multi) { f = document.createElement("textarea"); f.value = valor; f.rows = 4; }
+    else { f = document.createElement("input"); f.type = "text"; f.value = valor; }
+    f.setAttribute("aria-label", label);
+    const ok = el("button", "Aplicar", "main"), no = el("button", "Cancelar"); ok.type = no.type = "button";
+    const fim = () => show(cur, curEx);
+    ok.onclick = () => { const v = f.value.trim(); if (!v && !opc.vazio) { f.focus(); return; } salvar(v); fim(); };
+    no.onclick = fim;
+    f.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); fim(); } else if (e.key === "Enter" && !opc.multi) { e.preventDefault(); ok.click(); } };
+    const acts = el("div", null, "eacts"); acts.append(ok, no);
+    ed.append(el("small", label, "elabel"), f); if (opc.nota) ed.append(el("small", opc.nota, "note")); ed.append(acts);
+    row.className = "edrow editing"; row.textContent = ""; row.append(ed); f.focus(); if (f.select && !opc.multi) f.select();
+  };
+  row.append(b); return row;
+}
+
 /* ficha do ambiente */
-let cur = null, flash = "";
 function show(env, example) {
-  cur = env;
+  cur = env; curEx = !!example;
   const a = $("sheet"), fix = fixer(env), t = tabela(env.tier, env.int); a.textContent = "";
   const top = el("div", null, "envtop");
-  top.append(el("span", `${example ? "Exemplo · " : ""}${env.cena} · ${AMB[env.terreno] || "sem terreno"} · intensidade ${env.int.toLowerCase()}`, "tag"));
+  const tag = el("span", null, "tag");
+  if (example) tag.append("Exemplo · ");
+  tag.append(edit("tipo de cena", el("span", env.cena), env.cena, { opcoes: Object.keys(CENAS).map(k => [k, k]) }, v => { env.cena = v; }, true), " · ",
+    edit("terreno", el("span", AMB[env.terreno] || "sem terreno"), env.terreno || "", { opcoes: [["", "sem terreno"], ...Object.entries(AMB)], vazio: true }, v => { env.terreno = v; }, true), ` · intensidade ${env.int.toLowerCase()}`);
+  top.append(tag);
   const sw = el("div", null, "tiersw"), seg = el("div", null, "seg"); sw.append(el("span", "Tier"), seg);
   seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", "Trocar o tier deste ambiente");
   for (const k of [1, 2, 3, 4]) {
@@ -291,14 +320,33 @@ function show(env, example) {
   }
   top.append(sw, sw2);
   const body = el("div", null, "envbody");
-  body.append(el("h2", env.nome), el("p", env.descricao, "desc"));
+  body.append(edit("nome do ambiente", el("h2", env.nome), env.nome, {}, v => { env.nome = v; }),
+    edit("descrição", el("p", env.descricao, "desc"), env.descricao, { multi: 1, vazio: 1 }, v => { env.descricao = v; }));
   const st = el("div", null, "stats");
-  for (const [k, v] of [["Impulsos", env.impulsos.join(", ")], ["Dificuldade", t.dif], ["Dano", `${t.dmg[0]} comum · ${t.dmg[1]} forte`]]) { const p = el("div"); p.append(el("b", k + ": "), String(v)); st.append(p); }
+  for (const [k, v] of [["Impulsos", env.impulsos.join(", ")], ["Dificuldade", t.dif], ["Dano", `${t.dmg[0]} comum · ${t.dmg[1]} forte`]]) {
+    const p = el("div"); p.append(el("b", k + ": "), String(v));
+    st.append(k === "Impulsos" ? edit("impulsos", p, env.impulsos.join(", "), { vazio: 1, nota: "Separe os impulsos por vírgula." }, x => { env.impulsos = x.split(",").map(y => y.trim()).filter(Boolean); }) : p);
+  }
   body.append(st, advBlock(env), el("h3", "Habilidades"));
-  for (const h of env.habilidades) {
-    const d = el("div", null, "efeat"), tt = el("div");
-    tt.append(el("b", `${h.nome} · ${h.tipo}`)); if (h.medo) tt.append(el("span", `Gaste ${h.medo} Medo`, "fear"));
-    d.append(tt, el("p", fix(h.texto)), el("p", fix(h.perguntas), "q")); body.append(d);
+  const NUM = "Use {DANO}, {DANO_FORTE} e {DIF} onde o número deve acompanhar o tier e a intensidade.";
+  env.habilidades.forEach((h, i) => {
+    const d = el("div", null, "efeat"), tt = el("div", null, "etit");
+    tt.append(edit("nome da habilidade", el("b", h.nome), h.nome, {}, v => { h.nome = v; }, true), "·",
+      edit("tipo da habilidade", el("span", h.tipo), h.tipo, { opcoes: ["Passiva", "Ação", "Reação"].map(k => [k, k]) }, v => { h.tipo = v; }, true),
+      edit("Medo gasto", h.medo ? el("span", `Gaste ${h.medo} Medo`, "fear") : el("span", "sem custo de Medo", "note"), String(h.medo || 0), { opcoes: [0, 1, 2, 3].map(k => [String(k), k ? `${k} de Medo` : "Sem custo de Medo"]) }, v => { h.medo = +v; }, true));
+    d.append(tt, edit("efeito", el("p", fix(h.texto)), h.texto, { multi: 1, vazio: 1, nota: NUM }, v => { h.texto = v; }),
+      edit("perguntas", el("p", fix(h.perguntas), "q"), h.perguntas, { multi: 1, vazio: 1, nota: NUM }, v => { h.perguntas = v; }));
+    if (!example) {
+      const rm = el("button", "Remover habilidade", "x"); rm.type = "button";
+      rm.onclick = () => { if (rm.textContent !== "Confirmar") { rm.textContent = "Confirmar"; return; } env.habilidades.splice(i, 1); show(env, example); };
+      d.append(rm);
+    }
+    body.append(d);
+  });
+  if (!example) {
+    const nova = el("button", "+ Adicionar habilidade"); nova.type = "button";
+    nova.onclick = () => { env.habilidades.push({ nome: "Nova habilidade", tipo: "Ação", medo: 0, texto: "Descreva o efeito.", perguntas: "Escreva uma pergunta para a mesa." }); show(env, example); };
+    body.append(nova);
   }
   const fear = env.habilidades.reduce((n, h) => n + h.medo, 0), c = el("div", null, "balance");
   c.append(el("b", "Balanceamento: "), `Dificuldade ${t.dif} · dano ${t.dmg[0]} / ${t.dmg[1]} · ${env.habilidades.length} habilidades · ${fear} de Medo no total.`);
@@ -306,13 +354,13 @@ function show(env, example) {
   if (flash) { c.append(el("div", flash)); flash = ""; }
   body.append(c);
   if (!example) {
-    const act = el("div", null, "actions"), cp = el("button", "Copiar texto"), im = el("button", "Baixar imagem"), sv = el("button", "Salvar", "main");
+    const act = el("div", null, "actions"), cp = el("button", "Copiar texto"), im = el("button", "Baixar imagem"), sv = el("button", curItem ? "Salvar alterações" : "Salvar", "main");
     cp.type = im.type = sv.type = "button";
     cp.onclick = async () => { const x = asText(env); try { await navigator.clipboard.writeText(x); cp.textContent = "Copiado"; } catch { let b = $("copybox"); if (!b) { b = document.createElement("textarea"); b.id = "copybox"; body.append(b); } b.value = x; b.select(); } };
     im.onclick = () => baixarPNG(env.nome, `Tier ${env.tier} · ${env.cena} · ${AMB[env.terreno] || ""} · intensidade ${env.int.toLowerCase()}`,
       [{ texto: env.descricao, italico: 1, cor: "cinza" }, { texto: `Impulsos: ${env.impulsos.join(", ")}\nDificuldade: ${t.dif}\nAdversários em potencial: ${env.adversarios.map(advName).join(", ") || "à escolha do mestre"}` },
        ...env.habilidades.flatMap(h => [{ linha: 1 }, { titulo: `${h.nome} · ${h.tipo}${h.medo ? ` · Gaste ${h.medo} Medo` : ""}`, texto: fix(h.texto) }, { texto: fix(h.perguntas), italico: 1, cor: "cinza" }])]);
-    sv.onclick = async () => { sv.disabled = true; try { await store.add(JSON.parse(JSON.stringify(env))); sv.textContent = "Salvo"; } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Copie o texto para não perder."; } };
+    sv.onclick = async () => { sv.disabled = true; try { await store.add(JSON.parse(JSON.stringify(env))); if (curItem) { const old = curItem; curItem = null; await old.remove().catch(() => {}); } sv.textContent = "Salvo"; } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Copie o texto para não perder."; } };
     act.append(sv, cp, im); body.append(act);
   }
   a.append(top, body);
@@ -327,7 +375,7 @@ function renderList(items, status) {
     const env = it.data; if (!env || !env.nome) continue;
     const r = el("div", null, "saved-row"), o = el("button", `${env.nome} · Tier ${env.tier} · ${env.cena || env.tipo}`), x = el("button", "Excluir", "x");
     o.type = x.type = "button";
-    o.onclick = () => { show(normalize(JSON.parse(JSON.stringify(env)))); $("sheet").scrollIntoView({ behavior: "smooth" }); };
+    o.onclick = () => { curItem = it; show(normalize(JSON.parse(JSON.stringify(env)))); $("sheet").scrollIntoView({ behavior: "smooth" }); };
     x.onclick = async () => { if (x.textContent === "Excluir") { x.textContent = "Confirmar"; return; } try { await it.remove(); } catch { $("status").textContent = "Não foi possível excluir. Tente de novo."; } };
     r.append(o, x); L.append(r);
   }
@@ -344,7 +392,7 @@ function sync() {
   try { keep.checked && on ? localStorage.setItem("gkey", key.value.trim()) : localStorage.removeItem("gkey"); localStorage.setItem("gmodel", model.value.trim()); } catch {}
 }
 for (const i of [key, model, keep]) i.addEventListener("input", sync); sync();
-const done = (e, msg) => { show(e); $("status").textContent = msg; if (innerWidth < 921) $("sheet").scrollIntoView({ behavior: "smooth" }); };
+const done = (e, msg) => { curItem = null; show(e); $("status").textContent = msg; if (innerWidth < 921) $("sheet").scrollIntoView({ behavior: "smooth" }); };
 async function gemini(desc, c) {
   ctl = new AbortController(); go.disabled = true; $("stop").hidden = false; $("status").textContent = "Forjando com o Gemini…";
   try {
