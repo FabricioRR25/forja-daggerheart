@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Inimigos do Ambiente</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html" aria-current="page">Inimigos</a></nav></div></header>
@@ -45,6 +45,7 @@
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=4"></script>
 <script src="ficha.js?v=5"></script>
+<script src="condicoes.js?v=2"></script>
 <script src="conta.js?v=4"></script>
 <script src="comum.js?v=5"></script>
 <script>
@@ -144,8 +145,8 @@ function draw() {
     r.features.forEach((f, i) => {
       const row = el("div", null, "feat"), d = el("div"), own = i >= base ? it.feats[i - base] : null;
       d.append(el("b", `${f.name} · ${f.kind}. `));
-      if (own) { const sp = editable(el("span", f.text), v => own.text = v); sp.onfocus = () => { sp.textContent = own.text; }; sp.onblur = () => { sp.textContent = own.text.split("{DANO}").join(r.damage); }; d.append(sp); const x = el("button", "×", "x"); x.type = "button"; x.setAttribute("aria-label", "Remover " + f.name); x.onclick = () => { it.feats.splice(i - base, 1); draw(); }; row.append(d, x); }
-      else { d.append(f.text); row.append(d); }
+      if (own) { const sp = editable(el("span", f.text), v => own.text = v); sp.onfocus = () => { sp.textContent = own.text; }; Cond.editavel(sp, () => { sp.textContent = own.text.split("{DANO}").join(r.damage); }); d.append(sp); const x = el("button", "×", "x"); x.type = "button"; x.setAttribute("aria-label", "Remover " + f.name); x.onclick = () => { it.feats.splice(i - base, 1); draw(); }; row.append(d, x); }
+      else { d.append(Cond.enfeitar(el("span", f.text))); row.append(d); }
       card.append(row);
     });
     if (it.feats.length) card.append(el("p", "Ao editar um texto, {DANO} marca onde entra o dano da carta. Se digitar um número, ele fica fixo.", "note"));

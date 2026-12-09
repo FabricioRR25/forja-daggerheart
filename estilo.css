@@ -259,3 +259,10 @@ button.lapis:hover,button.lapis:focus-visible{color:var(--accent);background:var
 .envcard [contenteditable]:focus{outline:2px solid var(--accent);border-radius:4px}
 a.btnlink{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);font:600 14px var(--ui);text-decoration:none}
 #todos{align-items:center;margin-top:18px}
+
+/* condições clicáveis */
+button.cond{display:inline;min-height:0;height:auto;padding:0;margin:0;border:0;border-bottom:1.5px dotted var(--accent);border-radius:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:help;white-space:normal;text-align:inherit}
+button.cond:hover,button.cond:focus-visible{color:var(--accent);background:var(--tint)}
+dialog.cond-modal .actions{align-items:center}
+.cond-outras{display:flex;gap:6px;flex-wrap:wrap}
+.cond-outras button{min-height:34px;padding:4px 12px}

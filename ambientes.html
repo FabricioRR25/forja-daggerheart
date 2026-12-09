@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forja de Ambientes</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html" aria-current="page">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a></nav></div></header>
@@ -44,6 +44,7 @@
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=4"></script>
 <script src="ficha.js?v=5"></script>
+<script src="condicoes.js?v=2"></script>
 <script src="conta.js?v=4"></script>
 <script src="srd.js?v=5"></script>
 <script src="dh.js?v=5"></script>
@@ -334,8 +335,8 @@ function show(env, example) {
     tt.append(edit("nome da habilidade", el("b", h.nome), h.nome, {}, v => { h.nome = v; }, true), "·",
       edit("tipo da habilidade", el("span", h.tipo), h.tipo, { opcoes: ["Passiva", "Ação", "Reação"].map(k => [k, k]) }, v => { h.tipo = v; }, true),
       edit("Medo gasto", h.medo ? el("span", `Gaste ${h.medo} Medo`, "fear") : el("span", "sem custo de Medo", "note"), String(h.medo || 0), { opcoes: [0, 1, 2, 3].map(k => [String(k), k ? `${k} de Medo` : "Sem custo de Medo"]) }, v => { h.medo = +v; }, true));
-    d.append(tt, edit("efeito", el("p", fix(h.texto)), h.texto, { multi: 1, vazio: 1, nota: NUM }, v => { h.texto = v; }),
-      edit("perguntas", el("p", fix(h.perguntas), "q"), h.perguntas, { multi: 1, vazio: 1, nota: NUM }, v => { h.perguntas = v; }));
+    d.append(tt, edit("efeito", Cond.enfeitar(el("p", fix(h.texto))), h.texto, { multi: 1, vazio: 1, nota: NUM }, v => { h.texto = v; }),
+      edit("perguntas", Cond.enfeitar(el("p", fix(h.perguntas), "q")), h.perguntas, { multi: 1, vazio: 1, nota: NUM }, v => { h.perguntas = v; }));
     if (!example) {
       const rm = el("button", "Remover habilidade", "x"); rm.type = "button";
       rm.onclick = () => { if (rm.textContent !== "Confirmar") { rm.textContent = "Confirmar"; return; } env.habilidades.splice(i, 1); show(env, example); };

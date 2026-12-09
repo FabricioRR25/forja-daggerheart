@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Encontros Aleatórios</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html" aria-current="page">Encontros</a><a href="inimigos.html">Inimigos</a></nav></div></header>
@@ -44,6 +44,7 @@
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=4"></script>
 <script src="ficha.js?v=5"></script>
+<script src="condicoes.js?v=2"></script>
 <script src="conta.js?v=4"></script>
 <script src="srd.js?v=5"></script>
 <script src="dh.js?v=5"></script>
@@ -230,7 +231,7 @@ function render(widened) {
     const c1 = el("td", String(i + 1)), c2 = el("td"), c3 = el("td"), re = el("button", "Outro", "x");
     re.type = "button"; re.setAttribute("aria-label", `Sortear outro encontro para a linha ${i + 1}`);
     re.onclick = () => { rows[i] = newRow(settings(), i); render(widened); };
-    c2.append(items, el("p", row.d, "note")); c2.lastChild.style.margin = "4px 0 0";
+    c2.append(items, Cond.enfeitar(el("p", row.d, "note"))); c2.lastChild.style.margin = "4px 0 0";
     c3.append(el("div", row.kind === "event" ? "sem combate" : `${p} pts`, "pts" + (p > budget(s.pcs) ? " over" : "")), re);
     tr.append(c1, c2, c3); t.append(tr);
   });
@@ -249,7 +250,7 @@ Terreno: ${AMB[s.terreno]}. Tier ${s.tier}.${env ? `\nAmbiente: ${env.nome}. ${e
 ${quem}
 Rascunho do que ocorre: ${row.d}
 Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou gancho para os jogadores. Não invente regras nem números. Responda só com o texto da cena.`;
-    try { row.d = await Forja.ask(prompt, ctl.signal); note.textContent = "Cena reescrita pelo Gemini."; box.querySelector(".scene").textContent = row.d; render(Forja.pool(MON, s.terreno, s.tier).widened); }
+    try { row.d = await Forja.ask(prompt, ctl.signal); note.textContent = "Cena reescrita pelo Gemini."; Cond.enfeitar(Object.assign(box.querySelector(".scene"), { textContent: row.d })); render(Forja.pool(MON, s.terreno, s.tier).widened); }
     catch (e) { note.textContent = e.message === "sem chave" ? "Salve a chave em Ambientes." : e instanceof TypeError ? "Sem conexão com o Gemini." : e.message; }
     b.disabled = false;
   };
@@ -259,7 +260,7 @@ $("roll").onclick = () => {
   if (!rows.length) return;
   const s = settings(); hit = rnd(rows.length); render(pool.length && Forja.pool(MON, s.terreno, s.tier).widened);
   const row = rows[hit], b = $("rolled"); b.hidden = false; b.textContent = "";
-  b.append(el("div", `Rolou ${hit + 1} no d${s.faces}`, "sub"), el("div", label(row), "big"), el("p", row.d, "scene"),
+  b.append(el("div", `Rolou ${hit + 1} no d${s.faces}`, "sub"), el("div", label(row), "big"), Cond.enfeitar(el("p", row.d, "scene")),
     el("div", row.kind === "event" ? "Evento sem combate" : `${pts(row, s.pcs)} pontos de batalha (referência: ${budget(s.pcs)})`, "pts"));
   narrar(row, s, b);
   const tr = $("table").querySelector("tr.hit"); if (tr && innerWidth < 921) tr.scrollIntoView({ block: "nearest", behavior: "smooth" });
