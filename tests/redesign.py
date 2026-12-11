@@ -1,0 +1,86 @@
+"""Teste de fumaça do visual da Forja. Uso: python3 tests/redesign.py [--pagina index]"""
+import colorsys, os, re, sys
+from playwright.sync_api import sync_playwright
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGINAS = ["index", "ambientes", "encontros", "inimigos", "mapas", "login"]
+DOURADOS = {(133, 89, 10), (226, 181, 82)}
+RUIDO = re.compile(r"ERR_TUNNEL|ERR_NAME|ERR_INTERNET|fonts\.g|Failed to load resource")
+
+JS_CORES = """() => {
+  const out = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const s = getComputedStyle(el);
+    if (s.visibility === 'hidden' || s.display === 'none') continue;
+    out.add(s.color);
+    out.add(s.backgroundColor);
+    if (parseFloat(s.borderTopWidth) > 0) out.add(s.borderTopColor);
+  }
+  return [...out];
+}"""
+
+def rgba(s):
+    m = re.match(r"rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)", s)
+    if not m: return None
+    r, g, b = (int(float(m.group(i))) for i in (1, 2, 3))
+    a = float(m.group(4)) if m.group(4) is not None else 1.0
+    return r, g, b, a
+
+def cor_antiga(s):
+    c = rgba(s)
+    if not c or c[3] < 0.2: return False
+    r, g, b, _ = c
+    if (r, g, b) in DOURADOS: return True
+    h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+    return 255 <= h * 360 <= 295 and sat > 0.25 and 0.1 < l < 0.9
+
+def abrir(p, pagina, tema, largura):
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={"width": largura, "height": 900}, color_scheme=tema)
+    ctx.add_init_script("localStorage.setItem('portao','1')")
+    pg = ctx.new_page(); pg.erros = []
+    pg.on("pageerror", lambda e: pg.erros.append(str(e)))
+    pg.on("console", lambda m: m.type == "error" and not RUIDO.search(m.text) and pg.erros.append(m.text))
+    pg.goto(f"file://{RAIZ}/{pagina}.html"); pg.wait_for_timeout(700)
+    return b, pg
+
+def checar_tokens(pg):
+    v = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()")
+    return [] if v else ["token --paper ausente"]
+
+def checar_cores_antigas(pg):
+    ruins = [c for c in pg.evaluate(JS_CORES) if cor_antiga(c)]
+    return [f"cor violeta/dourada antiga em uso: {ruins[:3]}"] if ruins else []
+
+def checar_sem_estouro(pg):
+    sw, iw = pg.evaluate("[document.documentElement.scrollWidth, innerWidth]")
+    return [f"estouro horizontal {sw}>{iw}"] if sw > iw else []
+
+def checar_erros(pg):
+    return [f"erro de console/página: {e[:120]}" for e in pg.erros]
+
+def checar_fonte(pg):
+    f = pg.evaluate("(document.querySelector('h1')||{}) && getComputedStyle(document.querySelector('h1')).fontFamily")
+    return [] if "IM Fell" in (f or "") else [f"h1 sem IM Fell: {f}"]
+
+CHECAGENS = [checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
+
+def main():
+    alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
+    falhas = 0
+    with sync_playwright() as p:
+        for pagina in ([alvo] if alvo else PAGINAS):
+            for tema in ("light", "dark"):
+                for largura in (1280, 390):
+                    b, pg = abrir(p, pagina, tema, largura)
+                    for ch in CHECAGENS:
+                        for msg in ch(pg):
+                            falhas += 1; print(f"FALHA: {pagina} {tema} {largura}px {msg}")
+                    b.close()
+    print("OK" if not falhas else f"{falhas} falha(s)")
+    sys.exit(1 if falhas else 0)
+
+if __name__ == "__main__":
+    main()
