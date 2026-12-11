@@ -43,6 +43,29 @@ const Toast = (() => {
   return { mostrar, de, observar, sucesso: (m, f) => mostrar(m, "sucesso", f), erro: (m, f) => mostrar(m, "erro", f), aviso: (m, f) => mostrar(m, "aviso", f), info: (m, f) => mostrar(m, "info", f) };
 })();
 
+/* tema claro/escuro: guarda a escolha em localStorage (tolerando bloqueio) e aplica em <html data-theme> */
+const Tema = (() => {
+  const raiz = document.documentElement;
+  const escuroAgora = () => raiz.dataset.theme ? raiz.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  /* valor: "claro" | "escuro" | "auto" (volta a seguir o sistema) */
+  function aplicar(valor) {
+    if (valor === "claro") raiz.dataset.theme = "light"; else if (valor === "escuro") raiz.dataset.theme = "dark"; else delete raiz.dataset.theme;
+    try { if (valor === "auto") localStorage.removeItem("tema"); else localStorage.setItem("tema", valor); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
+    const b = document.getElementById("tema-btn"); if (b) b.setAttribute("aria-pressed", String(escuroAgora()));
+  }
+  function iniciar() {
+    let salvo = null; try { salvo = localStorage.getItem("tema"); } catch (e) { /* ignorado */ }
+    if (salvo === "claro" || salvo === "escuro") aplicar(salvo); else delete raiz.dataset.theme;
+    const barra = document.querySelector(".topbar-in"); if (!barra || document.getElementById("tema-btn")) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "tema-btn"; b.textContent = "Tema escuro";
+    b.setAttribute("aria-pressed", String(escuroAgora()));
+    b.onclick = () => aplicar(escuroAgora() ? "claro" : "escuro");
+    barra.append(b);
+  }
+  return { aplicar, iniciar };
+})();
+Tema.iniciar();
+
 /* menu do rodapé (celular): nasce dos links que já existem no topo */
 (function () {
   const ICO = {

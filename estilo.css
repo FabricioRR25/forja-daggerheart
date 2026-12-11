@@ -53,23 +53,26 @@ h1,h2,h3{margin:0}
 .hachura[data-nivel="3"]{--p:5px;--hc:var(--blood)}
 .hachura[data-nivel="4"]{--p:3px;--hc:var(--blood)}
 
-/* topo */
-.topbar{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
-.topbar-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;column-gap:28px;min-height:60px;
+/* topo: lombada de livro, com índice de páginas */
+.topbar{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:3px double var(--ink)}
+.topbar-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:stretch;column-gap:26px;min-height:62px;
  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.brand{display:flex;align-items:center;gap:10px;font:400 28px/1 var(--display);color:var(--ink);text-decoration:none;padding:14px 0}
-.brand svg{width:26px;height:26px;flex:none}
-.topnav{display:flex;gap:4px;order:2}
-.topnav a{padding:8px 14px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px}
-.topnav a:hover{background:var(--tint);color:var(--fg)}
-.topnav a[aria-current="page"]{background:var(--tint);color:var(--accent)}
-.conta-btn{order:3;margin-left:auto;min-height:36px;font:600 13px var(--ui);padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
-.conta-btn:hover{border-color:var(--accent);color:var(--accent)}
+.brand{display:flex;align-items:center;gap:10px;font:400 30px/1 var(--display);color:var(--ink);text-decoration:none;padding:12px 0}
+.brand svg{width:28px;height:28px;flex:none}
+.topnav{display:flex;gap:2px;order:2;align-items:stretch}
+.topnav a{display:flex;align-items:center;padding:0 14px;color:var(--ink-soft);text-decoration:none;font:600 16px var(--ui);border-bottom:5px solid transparent;margin-bottom:-3px}
+.topnav a:hover{color:var(--ink);border-bottom-color:var(--line)}
+.topnav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.conta-btn,#tema-btn{align-self:center;min-height:36px;font:600 14px var(--ui);padding:6px 14px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+#tema-btn{order:3;margin-left:auto}
+.conta-btn{order:4;margin-left:8px}
+.conta-btn:hover,#tema-btn:hover{background:var(--ink);color:var(--paper)}
+#tema-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 @media (max-width:700px){
- .topbar-in{column-gap:12px}
- .brand{order:1;padding:10px 0 4px}.conta-btn{order:2}
- .topnav{order:3;flex-basis:100%;margin:0 -8px;gap:2px;padding-bottom:6px}
- .topnav a{flex:1;text-align:center;padding:8px 2px;font-size:12.5px;white-space:nowrap}}
+ .topbar-in{column-gap:8px;align-items:center}
+ .brand{order:1;padding:10px 0 4px}#tema-btn{order:2}.conta-btn{order:3;margin-left:0}
+ .topnav{order:4;flex-basis:100%;margin:0 -8px;gap:0}
+ .topnav a{flex:1;justify-content:center;padding:10px 2px;font-size:14px;white-space:nowrap}}
 
 /* página */
 main{max-width:1180px;margin:0 auto;display:grid;gap:22px;padding-block:28px 56px;
@@ -317,10 +320,6 @@ label.chk input{width:auto;min-height:0}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
 html{scroll-behavior:smooth}
 
-/* topo */
-.topbar{background:var(--paper);border-bottom:3px double var(--ink)}
-.topnav a{transition:background-color .15s,color .15s}
-
 /* botões e campos */
 button,.btnlink,a.chip,input,select,textarea,.pills span,.seg span,.tabs button,.chips li,.mchip{transition:background-color .2s var(--ease),border-color .2s,color .2s,box-shadow .25s var(--ease),transform .2s var(--ease),opacity .2s}
 button{border-radius:10px}
@@ -367,24 +366,21 @@ button.t-x:hover:not(:disabled){background:var(--tint);color:var(--fg);transform
 .t-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);opacity:.55;transform-origin:left;animation:barra linear forwards}
 @keyframes barra{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
-/* menu do rodapé no celular */
+/* menu do rodapé no celular: régua de tinta presa ao fundo */
 .bnav{display:none}
 @media (max-width:700px){
  html.bnav-on .topnav{display:none}
  html.bnav-on .topbar-in{min-height:54px}
  html.bnav-on .brand{order:1;padding:10px 0}
- html.bnav-on .conta-btn{order:2}
- html.bnav-on body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
- .bnav{display:flex;position:fixed;z-index:60;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:2px;padding:6px;border-radius:20px;
-  background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
-  border:1px solid var(--line);box-shadow:0 14px 36px -10px rgba(20,10,50,.4);animation:rise .5s .2s var(--ease) both}
- .bnav a{flex:1;display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;border-radius:14px;color:var(--muted);text-decoration:none;font:600 10.5px/1.1 var(--ui);transition:background-color .25s var(--ease),color .25s,transform .25s var(--ease)}
- .bnav a svg{transition:transform .3s var(--ease)}
- .bnav a:active{transform:scale(.94)}
- .bnav a[aria-current="page"]{background:var(--tint);color:var(--accent)}
- .bnav a[aria-current="page"] svg{transform:translateY(-1px) scale(1.1)}
+ html.bnav-on #tema-btn{order:2}
+ html.bnav-on body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+ .bnav{display:flex;position:fixed;z-index:60;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);
+  background:var(--paper);border-top:3px double var(--ink)}
+ .bnav a{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 2px 7px;color:var(--ink);text-decoration:none;font:600 12px/1.1 var(--ui);border-right:1px solid var(--line)}
+ .bnav a:last-child{border-right:0}
+ .bnav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
  .toasts{top:60px;right:10px;left:10px;width:auto}
- @keyframes toast-in{from{opacity:0;transform:translateY(-18px) scale(.97)}to{opacity:1;transform:none}}
+ @keyframes toast-in{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
  @keyframes toast-out{to{opacity:0;transform:translateY(-18px);max-height:0;padding-block:0;margin:0}}
 }
 

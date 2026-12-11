@@ -1,5 +1,5 @@
 """Teste de fumaça do visual da Forja. Uso: python3 tests/redesign.py [--pagina index]"""
-import colorsys, os, re, sys
+import colorsys, functools, http.server, os, re, sys, threading
 from playwright.sync_api import sync_playwright
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +36,17 @@ def cor_antiga(s):
     h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
     return 255 <= h * 360 <= 295 and sat > 0.25 and 0.1 < l < 0.9
 
+class _Mudo(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+def servir():
+    """Serve a raiz por http: localStorage em file:// é instável entre recargas."""
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Mudo, directory=RAIZ))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{srv.server_address[1]}"
+
+BASE = servir()
+
 def abrir(p, pagina, tema, largura):
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": largura, "height": 900}, color_scheme=tema)
@@ -43,7 +54,7 @@ def abrir(p, pagina, tema, largura):
     pg = ctx.new_page(); pg.erros = []
     pg.on("pageerror", lambda e: pg.erros.append(str(e)))
     pg.on("console", lambda m: m.type == "error" and not RUIDO.search(m.text) and pg.erros.append(m.text))
-    pg.goto(f"file://{RAIZ}/{pagina}.html"); pg.wait_for_timeout(700)
+    pg.goto(f"{BASE}/{pagina}.html"); pg.wait_for_timeout(700)
     return b, pg
 
 def checar_tokens(pg):
@@ -67,6 +78,29 @@ def checar_fonte(pg):
 
 CHECAGENS = [checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
 
+def testar_tema(p):
+    """Task 3: botão de tema existe, alterna, persiste e tolera localStorage ruim."""
+    falhas = []
+    for pagina in PAGINAS:
+        if pagina == "login": continue
+        b, pg = abrir(p, pagina, "light", 1280)
+        if pg.locator("#tema-btn").count() != 1:
+            falhas.append(f"{pagina}: #tema-btn ausente"); b.close(); continue
+        pg.click("#tema-btn"); pg.wait_for_timeout(150)
+        if pg.evaluate("document.documentElement.dataset.theme") != "dark": falhas.append(f"{pagina}: clique não aplicou tema escuro")
+        pg.reload(); pg.wait_for_timeout(500)
+        if pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()") != "#0e0f0c": falhas.append(f"{pagina}: tema escuro não persistiu")
+        # valor inválido salvo: cai no tema do sistema, sem erro
+        pg.evaluate("localStorage.setItem('tema','lixo')"); pg.reload(); pg.wait_for_timeout(500)
+        if pg.evaluate("document.documentElement.dataset.theme") not in (None, ""): falhas.append(f"{pagina}: valor inválido aplicou tema")
+        # gravação bloqueada: alterna na sessão sem exceção
+        pg.evaluate("(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='tema')throw new Error('bloqueado');return o.call(this,k,v)}})()")
+        pg.click("#tema-btn"); pg.wait_for_timeout(150)
+        if pg.evaluate("document.documentElement.dataset.theme") != "dark": falhas.append(f"{pagina}: sem localStorage não alternou")
+        falhas += [f"{pagina}: {m}" for m in checar_erros(pg)]
+        b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -79,6 +113,8 @@ def main():
                         for msg in ch(pg):
                             falhas += 1; print(f"FALHA: {pagina} {tema} {largura}px {msg}")
                     b.close()
+        for m in testar_tema(p):
+            falhas += 1; print("FALHA: tema", m)
     print("OK" if not falhas else f"{falhas} falha(s)")
     sys.exit(1 if falhas else 0)
 
