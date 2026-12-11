@@ -218,6 +218,31 @@ def testar_inimigos(p):
             b.close()
     return falhas
 
+def testar_mapas(p):
+    """Task 8: o desenho do mapa é papel/tinta fixos (igual nos dois temas), reabre idêntico e não estoura."""
+    import json
+    falhas = []; desenhos = {}
+    for tema in ("light", "dark"):
+        for largura in (1280, 390):
+            b = p.chromium.launch(); ctx = b.new_context(viewport={"width": largura, "height": 900}, color_scheme=tema, accept_downloads=True)
+            ctx.add_init_script("localStorage.setItem('portao','1')")
+            ctx.add_init_script("localStorage.setItem('ambientes', %s)" % json.dumps(json.dumps([{"at": 1, "env": ENV}])))
+            pg = ctx.new_page(); pg.erros = []; pg.on("pageerror", lambda e, pg=pg: pg.erros.append(str(e)))
+            pg.goto(f"{BASE}/mapas.html"); pg.wait_for_timeout(600)
+            pg.select_option("#envSel", "0"); pg.fill("#seed", "forja-42"); pg.click("#gerar"); pg.wait_for_timeout(500)
+            rot = f"mapas {tema} {largura}px"
+            desenhos[(tema, largura)] = pg.evaluate("document.getElementById('cv').toDataURL()")
+            pixel = pg.evaluate("Array.from(document.getElementById('cv').getContext('2d').getImageData(1,1,1,1).data).slice(0,3)")
+            if pixel != [220, 220, 210]: falhas.append(f"{rot}: fundo do canvas {pixel}, esperado papel [220,220,210]")
+            pg.click("#salvar"); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_timeout(700)
+            pg.locator("#salvos .saved-row button").first.click(); pg.wait_for_timeout(500)
+            if pg.evaluate("document.getElementById('cv').toDataURL()") != desenhos[(tema, largura)]: falhas.append(f"{rot}: mapa reaberto difere do salvo")
+            falhas += [f"{rot}: {m}" for m in checar_estilo(pg) + checar_sem_estouro(pg) + checar_controles(pg)]
+            falhas += [f"{rot}: erro {e[:100]}" for e in pg.erros]
+            b.close()
+    if desenhos[("light", 1280)] != desenhos[("dark", 1280)]: falhas.append("mapas: desenho difere entre tema claro e escuro")
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -232,6 +257,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_mapas(p):
+            falhas += 1; print("FALHA: mapas", m)
         for m in testar_inimigos(p):
             falhas += 1; print("FALHA: inimigos", m)
         for m in testar_ambientes(p):

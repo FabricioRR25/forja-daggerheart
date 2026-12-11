@@ -190,17 +190,19 @@ function caverna(o, rand) {
 }
 
 /* ---------- desenho ---------- */
+/* tinta e papel do desenho: fixos, iguais nos dois temas do site, para o mapa ser sempre imprimível */
+const TINTA = { papel: "#dcdcd2", tinta: "#15130f", suave: "#b4b4a8", sombra: "#c4c4b9", rascunho: "#4a4840" };
 const CEL = 32; // pixels por quadrado (a imagem sai nítida mesmo reduzida na tela)
 function desenhar(cv, m, o, titulo) {
   const { W, H, g } = m, idx = (x, y) => y * W + x, rand = rng(o.seedN ^ 0x9e3779b9), RODAPE = CEL * 1.6;
   cv.width = W * CEL; cv.height = H * CEL + RODAPE;
-  const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);
+  const c = cv.getContext("2d"); c.fillStyle = TINTA.papel; c.fillRect(0, 0, cv.width, cv.height);
   const piso = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (g[idx(x, y)] === 1 || g[idx(x, y)] === 2);
   /* distância até o piso, para espalhar a hachura só perto das paredes */
   const dist = new Int8Array(W * H).fill(99), fila = [];
   for (let i = 0; i < W * H; i++) if (g[i] === 1 || g[i] === 2) { dist[i] = 0; fila.push(i); }
   for (let q = 0; q < fila.length; q++) { const i = fila[q], x = i % W, y = (i / W) | 0; if (dist[i] >= 6) continue; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H && dist[idx(nx, ny)] === 99) { dist[idx(nx, ny)] = dist[i] + 1; fila.push(idx(nx, ny)); } } }
-  c.strokeStyle = "#111"; c.lineCap = "round";
+  c.strokeStyle = TINTA.tinta; c.lineCap = "round";
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const d = dist[idx(x, y)]; if (d === 0 || d > 5 || g[idx(x, y)] === 3) continue;
     const p = d <= 2 ? 1 : d === 3 ? .92 : d === 4 ? .62 : .3; if (rand() > p * (.85 + hh(x, y, 7) * .3)) continue;
@@ -211,18 +213,18 @@ function desenhar(cv, m, o, titulo) {
     }
   }
   /* piso com quadriculado */
-  c.fillStyle = "#fff"; c.strokeStyle = "#c7c7cf"; c.lineWidth = CEL * .035;
+  c.fillStyle = TINTA.papel; c.strokeStyle = TINTA.suave; c.lineWidth = CEL * .035;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (piso(x, y)) { c.fillRect(x * CEL - .5, y * CEL - .5, CEL + 1, CEL + 1); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (piso(x, y)) c.strokeRect(x * CEL, y * CEL, CEL, CEL);
   /* colunas */
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[idx(x, y)] === 3) { c.fillStyle = "#e1e1e6"; c.fillRect(x * CEL, y * CEL, CEL, CEL); c.strokeStyle = "#111"; c.lineWidth = CEL * .08; c.strokeRect(x * CEL + CEL * .08, y * CEL + CEL * .08, CEL * .84, CEL * .84); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[idx(x, y)] === 3) { c.fillStyle = TINTA.sombra; c.fillRect(x * CEL, y * CEL, CEL, CEL); c.strokeStyle = TINTA.tinta; c.lineWidth = CEL * .08; c.strokeRect(x * CEL + CEL * .08, y * CEL + CEL * .08, CEL * .84, CEL * .84); }
   /* escadas */
-  c.strokeStyle = "#111"; c.lineWidth = CEL * .06;
+  c.strokeStyle = TINTA.tinta; c.lineWidth = CEL * .06;
   for (const e of m.escadas) for (let i = 0; i < e.w; i++) for (let k = 1; k < 5; k++) { const yy = e.y * CEL + k * CEL / 5; c.beginPath(); c.moveTo((e.x + i) * CEL + CEL * .1, yy); c.lineTo((e.x + i + 1) * CEL - CEL * .1, yy); c.stroke(); }
   /* paredes: traço de caneta com vértices levemente tortos */
   const vx = (x, y) => [x * CEL + (hh(x, y, 1) - .5) * CEL * .1, y * CEL + (hh(x, y, 2) - .5) * CEL * .1];
   const seg = (x1, y1, x2, y2) => { const a = vx(x1, y1), b = vx(x2, y2), mx = (a[0] + b[0]) / 2 + (hh(x1 + x2, y1 + y2, 3) - .5) * CEL * .07, my = (a[1] + b[1]) / 2 + (hh(x1 + x2, y1 + y2, 4) - .5) * CEL * .07; c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, b[0], b[1]); };
-  c.strokeStyle = "#111"; c.lineWidth = CEL * .1; c.lineJoin = "round"; c.beginPath();
+  c.strokeStyle = TINTA.tinta; c.lineWidth = CEL * .1; c.lineJoin = "round"; c.beginPath();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!piso(x, y) && g[idx(x, y)] !== 3) continue;
     const solido = g[idx(x, y)] === 3;
@@ -238,26 +240,26 @@ function desenhar(cv, m, o, titulo) {
     const horiz = d.cy !== d.ry, mx = (d.cx + d.rx + 1) / 2 * CEL, my = (d.cy + d.ry + 1) / 2 * CEL, long = CEL * .62, thick = CEL * .26;
     c.save(); c.translate(mx, my);
     if (d.secret) {
-      c.strokeStyle = "#111"; c.lineWidth = CEL * .1; c.beginPath(); if (horiz) { c.moveTo(-CEL / 2, 0); c.lineTo(CEL / 2, 0); } else { c.moveTo(0, -CEL / 2); c.lineTo(0, CEL / 2); } c.stroke();
-      c.fillStyle = "#111"; c.font = `700 ${CEL * .62}px Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.strokeStyle = TINTA.tinta; c.lineWidth = CEL * .1; c.beginPath(); if (horiz) { c.moveTo(-CEL / 2, 0); c.lineTo(CEL / 2, 0); } else { c.moveTo(0, -CEL / 2); c.lineTo(0, CEL / 2); } c.stroke();
+      c.fillStyle = TINTA.tinta; c.font = `700 ${CEL * .62}px "Barlow Semi Condensed", Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
       const sx = (d.cx - d.rx) * CEL * .62, sy = (d.cy - d.ry) * CEL * .62; c.fillText("S", sx, sy);
     } else {
-      c.fillStyle = "#fff"; c.strokeStyle = "#111"; c.lineWidth = CEL * .07;
+      c.fillStyle = TINTA.papel; c.strokeStyle = TINTA.tinta; c.lineWidth = CEL * .07;
       const w = horiz ? long : thick, h = horiz ? thick : long; c.fillRect(-w / 2, -h / 2, w, h); c.strokeRect(-w / 2, -h / 2, w, h);
     }
     c.restore();
   }
-  for (const b of m.becos) if (b.secret) { c.fillStyle = "#111"; c.font = `700 ${CEL * .62}px Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("S", (b.x + .5 + b.dx * .72) * CEL, (b.y + .5 + b.dy * .72) * CEL); c.strokeStyle = "#111"; c.lineWidth = CEL * .1; c.beginPath(); const ex = (b.x + .5 + b.dx * .5) * CEL, ey = (b.y + .5 + b.dy * .5) * CEL; if (b.dx) { c.moveTo(ex, ey - CEL / 2); c.lineTo(ex, ey + CEL / 2); } else { c.moveTo(ex - CEL / 2, ey); c.lineTo(ex + CEL / 2, ey); } c.stroke(); }
+  for (const b of m.becos) if (b.secret) { c.fillStyle = TINTA.tinta; c.font = `700 ${CEL * .62}px "Barlow Semi Condensed", Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("S", (b.x + .5 + b.dx * .72) * CEL, (b.y + .5 + b.dy * .72) * CEL); c.strokeStyle = TINTA.tinta; c.lineWidth = CEL * .1; c.beginPath(); const ex = (b.x + .5 + b.dx * .5) * CEL, ey = (b.y + .5 + b.dy * .5) * CEL; if (b.dx) { c.moveTo(ex, ey - CEL / 2); c.lineTo(ex, ey + CEL / 2); } else { c.moveTo(ex - CEL / 2, ey); c.lineTo(ex + CEL / 2, ey); } c.stroke(); }
   /* números das salas */
   for (const s of m.salas) {
-    const x = (s.lx + .5) * CEL, y = (s.ly + .5) * CEL; c.fillStyle = "#111"; c.beginPath(); c.arc(x, y, CEL * .52, 0, 7); c.fill();
-    c.fillStyle = "#fff"; c.font = `700 ${CEL * (s.n > 9 ? .55 : .7)}px Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(s.n), x, y + CEL * .03);
+    const x = (s.lx + .5) * CEL, y = (s.ly + .5) * CEL; c.fillStyle = TINTA.tinta; c.beginPath(); c.arc(x, y, CEL * .52, 0, 7); c.fill();
+    c.fillStyle = TINTA.papel; c.font = `700 ${CEL * (s.n > 9 ? .55 : .7)}px "Barlow Semi Condensed", Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(s.n), x, y + CEL * .03);
   }
   /* entrada */
-  c.fillStyle = "#111"; c.font = `700 ${CEL * .5}px Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "bottom";
+  c.fillStyle = TINTA.tinta; c.font = `700 ${CEL * .5}px "Barlow Semi Condensed", Inter, sans-serif`; c.textAlign = "center"; c.textBaseline = "bottom";
   c.fillText("ENTRADA", (m.entrada.x + .5) * CEL, (H - 1) * CEL - 4);
   /* rodapé */
-  c.fillStyle = "#555"; c.font = `600 ${CEL * .5}px Inter, sans-serif`; c.textAlign = "left"; c.textBaseline = "middle";
+  c.fillStyle = TINTA.rascunho; c.font = `600 ${CEL * .5}px "Barlow Semi Condensed", Inter, sans-serif`; c.textAlign = "left"; c.textBaseline = "middle";
   c.fillText(`${titulo} · semente ${o.semente} · 1 quadrado ≈ 3 m`, CEL * .6, H * CEL + RODAPE / 2);
 }
 
