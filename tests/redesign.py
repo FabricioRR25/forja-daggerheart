@@ -76,7 +76,28 @@ def checar_fonte(pg):
     f = pg.evaluate("(document.querySelector('h1')||{}) && getComputedStyle(document.querySelector('h1')).fontFamily")
     return [] if "IM Fell" in (f or "") else [f"h1 sem IM Fell: {f}"]
 
-CHECAGENS = [checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
+JS_CONTROLES = """() => {
+  const ex = '.lapis,.x,.t-x,.cond,.mchip button,#why button,.sugg button,.lib button,.saved-row button,.align button,.cond-outras button';
+  const sel = 'button,input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),select,textarea';
+  const erros = [];
+  document.body.focus();
+  for (const el of document.querySelectorAll(sel)) {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height || el.closest('[hidden],dialog:not([open]),details:not([open])')) continue;
+    const nome = (el.id || el.className || el.tagName).toString().slice(0, 30);
+    const s = getComputedStyle(el);
+    if (parseFloat(s.borderTopLeftRadius) > 0) erros.push('canto arredondado: ' + nome);
+    if (!el.matches(ex) && r.height < 40 && !el.closest('.seg,.pills,.align')) erros.push('altura ' + Math.round(r.height) + ' < 40: ' + nome);
+    el.focus({focusVisible: true}); const f = getComputedStyle(el);
+    const w = f.outlineStyle !== 'none' ? parseFloat(f.outlineWidth) : 0, sombra = f.boxShadow !== 'none';
+    if (w < 2 && !sombra) erros.push('sem foco visível: ' + nome);
+  }
+  return erros;
+}"""
+
+def checar_controles(pg):
+    return [f"controle: {e}" for e in pg.evaluate(JS_CONTROLES)[:6]]
+
+CHECAGENS = [checar_controles, checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
 
 def testar_tema(p):
     """Task 3: botão de tema existe, alterna, persiste e tolera localStorage ruim."""
