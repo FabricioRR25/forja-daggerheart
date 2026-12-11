@@ -26,3 +26,15 @@ VERSÃO 4
 - O zip não traz config.js: mantenha o seu. Ao abrir o site, a janela de login
   mostra "Forja versão 4" no rodapé.
 - Os ambientes salvos antes continuam abrindo; trocam de tier normalmente.
+
+VERSÃO 5: VISUAL NOVO (bestiário xilogravado)
+- Todas as páginas ganharam outra identidade: tinta preta sobre papel de osso (tema
+  claro) ou linhas claras sobre bloco preto (tema escuro), molduras de fio duplo e
+  cantos retos. O botão "Tema escuro" no topo troca de tema e guarda a escolha.
+- A hachura sob o nome de cada adversário mostra a ameaça: quanto mais densa, maior o
+  tier; nos tiers 3 e 4 ela fica vermelha. O vermelho só aparece para perigo e erros.
+- Fontes (Google Fonts): IM Fell DW Pica nos títulos, Barlow Semi Condensed nos dados e
+  Newsreader no texto. Sem internet, o site usa fontes de reserva e continua legível.
+- O desenho dos mapas e a imagem PNG da ficha usam sempre papel e tinta, nos dois
+  temas, para imprimir bem. A lógica, as contas e o Gemini não mudaram.
+- Na janela de login aparece "Forja versão 5" no rodapé.

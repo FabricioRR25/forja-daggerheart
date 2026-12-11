@@ -265,9 +265,26 @@ def testar_gravar(p):
         pg.evaluate("Toast.erro('Não foi possível salvar. Tente de novo.','t'); Toast.sucesso('Salvo.','u')"); pg.wait_for_timeout(500)
         cores = pg.evaluate("(()=>{const r=getComputedStyle(document.documentElement).getPropertyValue('--blood').trim(),m=getComputedStyle(document.documentElement).getPropertyValue('--moss').trim();return [getComputedStyle(document.querySelector('.t-erro')).getPropertyValue('--c').trim()==r,getComputedStyle(document.querySelector('.t-sucesso')).getPropertyValue('--c').trim()==m]})()")
         if cores != [True, True]: falhas.append(f"{rot}: cores dos avisos (erro=sangue, sucesso=verdete) {cores}")
+        if pg.evaluate("[...document.querySelectorAll('.toasts[aria-hidden=true] button')].some(b => b.tabIndex >= 0)"):
+            falhas.append(f"{rot}: botão focável dentro de .toasts aria-hidden (axe aria-hidden-focus)")
         falhas += [f"{rot}: erro {e[:100]}" for e in pg.erros]
         ctx.close()
     b.close()
+    return falhas
+
+def testar_png(p):
+    """Task 10: a ficha em PNG usa papel e tinta (e não o violeta antigo)."""
+    import io
+    from PIL import Image
+    falhas = []
+    b, pg = abrir(p, "index", "dark", 1280)
+    with pg.expect_download() as d: pg.click("#png")
+    caminho = d.value.path(); img = Image.open(caminho).convert("RGB")
+    if img.getpixel((2, 2)) != (220, 220, 210): falhas.append(f"png: canto {img.getpixel((2, 2))}, esperado papel (220,220,210)")
+    cores = {c for _, c in (img.getcolors(maxcolors=1 << 20) or [])}
+    violeta = [c for c in cores if cor_antiga("rgb(%d, %d, %d)" % c)]
+    if violeta: falhas.append(f"png: tem violeta/dourado antigo {violeta[:3]}")
+    falhas += checar_erros(pg); b.close()
     return falhas
 
 def main():
@@ -284,6 +301,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_png(p):
+            falhas += 1; print("FALHA: png", m)
         for m in testar_gravar(p):
             falhas += 1; print("FALHA: gravar", m)
         for m in testar_mapas(p):

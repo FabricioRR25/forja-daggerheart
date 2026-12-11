@@ -17,7 +17,7 @@ const Toast = (() => {
     if (fonte && porFonte.has(fonte)) tirar(porFonte.get(fonte));
     const t = mk("div", `toast t-${tipo}`), ic = mk("span", "t-ic"), tx = mk("span", "t-tx"), x = mk("button", "t-x");
     ic.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONES[tipo] || ICONES.info}</svg>`;
-    tx.textContent = msg; x.type = "button"; x.setAttribute("aria-label", "Fechar aviso"); x.textContent = "×"; x.onclick = () => tirar(t);
+    tx.textContent = msg; x.type = "button"; x.tabIndex = -1; x.setAttribute("aria-label", "Fechar aviso"); x.textContent = "×"; x.onclick = () => tirar(t);
     t.append(ic, tx, x);
     const ms = tipo === "carregando" ? 0 : tipo === "erro" ? 8000 : tipo === "aviso" ? 6500 : 4200;
     if (ms) { const bar = mk("i", "t-bar"); bar.style.animationDuration = ms + "ms"; t.append(bar); t.timer = setTimeout(() => tirar(t), ms); t.onmouseenter = () => { clearTimeout(t.timer); bar.style.animationPlayState = "paused"; }; t.onmouseleave = () => { bar.style.animationPlayState = "running"; t.timer = setTimeout(() => tirar(t), 1800); }; }
