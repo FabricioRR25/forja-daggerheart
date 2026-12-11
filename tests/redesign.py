@@ -306,6 +306,57 @@ def testar_nome_longo(p):
             b.close()
     return falhas
 
+def testar_menu(p):
+    """Menus 1: Menu.mais — ARIA, teclado, fechamento e tamanho no celular."""
+    falhas = []
+    for largura in (1280, 390):
+        b, pg = abrir(p, "index", "light", largura); rot = f"menu {largura}px"
+        try:
+            pg.evaluate("""() => {
+              window.__n = 0;
+              for (const k of ['A', 'B']) {
+                const c = document.createElement('div'); c.id = 'fx' + k; c.className = 'actions';
+                const bs = ['a', 'b', 'c'].map(t => { const x = document.createElement('button'); x.type = 'button'; x.id = k + t; x.textContent = 'Item ' + k + t; x.onclick = () => { window.__n++; }; return x; });
+                const pr = document.createElement('button'); pr.type = 'button'; pr.textContent = 'Principal ' + k;
+                c.append(pr, ...bs); document.querySelector('main').prepend(c); Menu.mais(c, bs);
+              }
+            }""")
+        except Exception as e:
+            falhas.append(f"{rot}: Menu.mais indisponível ({str(e).splitlines()[0][:80]})"); b.close(); continue
+        ativo = lambda: pg.evaluate("document.activeElement.id || document.activeElement.className")
+        aberto = lambda k: pg.locator(f"#fx{k} .menu-gatilho").get_attribute("aria-expanded") == "true"
+        if pg.locator("#fxA .menu-lista").is_visible() or pg.locator("#Aa").is_visible(): falhas.append(f"{rot}: lista visível com o menu fechado")
+        if pg.locator("#fxA .menu-gatilho").inner_text().strip() != "Mais": falhas.append(f"{rot}: gatilho deveria dizer 'Mais'")
+        if pg.locator("#fxA .menu-gatilho").get_attribute("aria-haspopup") != "menu": falhas.append(f"{rot}: gatilho sem aria-haspopup=menu")
+        pg.click("#fxA .menu-gatilho"); pg.wait_for_timeout(200)
+        if not aberto("A") or not pg.locator("#fxA .menu-lista").is_visible(): falhas.append(f"{rot}: clique no gatilho não abriu")
+        if largura == 390:
+            r = pg.evaluate("""() => { const l = document.querySelector('#fxA .menu-lista').getBoundingClientRect(), bn = document.querySelector('.bnav');
+              const z = e => parseInt(getComputedStyle(e).zIndex) || 0;
+              return { dentro: l.left >= 0 && l.right <= innerWidth && l.top >= 0 && l.bottom <= innerHeight,
+                       acima: !bn || z(document.querySelector('#fxA .menu-lista')) > z(bn),
+                       itens: [...document.querySelectorAll('#fxA .menu-lista [role=menuitem]')].map(i => Math.round(i.getBoundingClientRect().height)) }; }""")
+            if not r["dentro"]: falhas.append(f"{rot}: menu aberto fora da tela")
+            if not r["acima"]: falhas.append(f"{rot}: menu atrás da barra inferior")
+            if min(r["itens"] or [0]) < 44: falhas.append(f"{rot}: item com menos de 44 px {r['itens']}")
+        pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(50)
+        if ativo() != "Aa": falhas.append(f"{rot}: ArrowDown não focou o primeiro item ({ativo()})")
+        pg.keyboard.press("End"); 
+        if ativo() != "Ac": falhas.append(f"{rot}: End não focou o último ({ativo()})")
+        pg.keyboard.press("Home")
+        if ativo() != "Aa": falhas.append(f"{rot}: Home não focou o primeiro ({ativo()})")
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+        if aberto("A") or "menu-gatilho" not in str(ativo()): falhas.append(f"{rot}: Escape deveria fechar e devolver o foco ao gatilho ({ativo()})")
+        pg.click("#fxA .menu-gatilho"); pg.wait_for_timeout(100); pg.click("h1", position={"x": 5, "y": 5}); pg.wait_for_timeout(100)
+        if aberto("A"): falhas.append(f"{rot}: clique fora não fechou")
+        pg.click("#fxA .menu-gatilho"); pg.wait_for_timeout(100); pg.click("#fxB .menu-gatilho", force=True); pg.wait_for_timeout(150)
+        if aberto("A") or not aberto("B"): falhas.append(f"{rot}: abrir outro menu deveria fechar o primeiro")
+        if largura == 1280:
+            pg.click("#Bb"); pg.wait_for_timeout(100)
+            if pg.evaluate("window.__n") != 1 or aberto("B"): falhas.append(f"{rot}: item deveria executar o handler e fechar (n={pg.evaluate('window.__n')})")
+        b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -320,6 +371,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_menu(p):
+            falhas += 1; print("FALHA:", m)
         for m in testar_nome_longo(p):
             falhas += 1; print("FALHA:", m)
         for m in testar_png(p):

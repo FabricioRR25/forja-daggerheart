@@ -55,6 +55,61 @@ const Gravar = (() => {
   return { entrar };
 })();
 
+/* menus: Menu.criar liga ARIA, teclado e fechamento; Menu.mais move botões que já existem para um menu "Mais" */
+const Menu = (() => {
+  let seq = 0, aberto = null;
+  const itens = lista => [...lista.querySelectorAll('[role^="menuitem"]:not([hidden])')];
+  function fundo(on) {
+    let f = document.querySelector(".menu-fundo");
+    if (on && !f) { f = document.createElement("div"); f.className = "menu-fundo"; document.body.append(f); }
+    if (!on && f) f.remove();
+  }
+  function criar(gatilho, lista) {
+    const id = lista.id || (lista.id = "menu-" + (++seq));
+    gatilho.setAttribute("aria-haspopup", "menu"); gatilho.setAttribute("aria-expanded", "false"); gatilho.setAttribute("aria-controls", id);
+    lista.hidden = true; if (!lista.getAttribute("role")) lista.setAttribute("role", "menu");
+    const api = {
+      gatilho, lista,
+      aberto: () => !lista.hidden,
+      abrir() { if (aberto && aberto !== api) aberto.fechar(); lista.hidden = false; gatilho.setAttribute("aria-expanded", "true"); aberto = api; fundo(true); },
+      fechar(devolverFoco) {
+        if (lista.hidden) return;
+        lista.hidden = true; gatilho.setAttribute("aria-expanded", "false"); if (aberto === api) { aberto = null; fundo(false); }
+        if (devolverFoco && gatilho.isConnected) gatilho.focus();
+      }
+    };
+    const foco = i => { const l = itens(lista); if (l.length) l[(i + l.length) % l.length].focus(); };
+    gatilho.addEventListener("click", () => { api.aberto() ? api.fechar() : api.abrir(); });
+    gatilho.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!api.aberto()) api.abrir(); foco(e.key === "ArrowDown" ? 0 : -1); }
+    });
+    lista.addEventListener("keydown", e => {
+      const l = itens(lista), i = l.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); foco(i + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); foco(i - 1); }
+      else if (e.key === "Home") { e.preventDefault(); foco(0); }
+      else if (e.key === "End") { e.preventDefault(); foco(-1); }
+      else if (e.key === "Tab") api.fechar();
+    });
+    lista.addEventListener("click", e => { if (e.target.closest('[role^="menuitem"]')) api.fechar(true); });
+    api.focar = foco;
+    return api;
+  }
+  /* um único par de ouvintes serve todos os menus */
+  document.addEventListener("click", e => { if (aberto && !aberto.gatilho.contains(e.target) && !aberto.lista.contains(e.target)) aberto.fechar(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && aberto) { e.stopPropagation(); aberto.fechar(true); } }, true);
+  function mais(container, botoes) {
+    const wrap = document.createElement("div"); wrap.className = "menu";
+    const g = document.createElement("button"); g.type = "button"; g.className = "menu-gatilho"; g.textContent = "Mais";
+    const lista = document.createElement("div"); lista.className = "menu-lista";
+    botoes[0].before(wrap); wrap.append(g, lista);
+    for (const b of botoes) { b.setAttribute("role", "menuitem"); b.tabIndex = -1; lista.append(b); }
+    criar(g, lista);
+    return wrap;
+  }
+  return { criar, mais };
+})();
+
 /* tema claro/escuro: guarda a escolha em localStorage (tolerando bloqueio) e aplica em <html data-theme> */
 const Tema = (() => {
   const raiz = document.documentElement;

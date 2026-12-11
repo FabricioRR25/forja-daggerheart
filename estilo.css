@@ -403,3 +403,25 @@ main section,.panel{padding:clamp(16px,3.6vw,24px)}
 footer{max-width:none;width:100%;margin-top:6px;padding-top:20px;font-size:12.5px;line-height:1.65;
  columns:2 420px;column-gap:clamp(24px,4vw,56px);overflow-wrap:anywhere;hyphens:none;text-wrap:pretty}
 @media (max-width:700px){footer{columns:1;font-size:12px;padding-bottom:8px}}
+
+/* ===== menus ===== */
+.menu{position:relative;display:inline-block}
+.menu-gatilho::after{content:"";display:inline-block;width:.45em;height:.45em;margin-left:.55em;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-.15em) rotate(45deg)}
+.menu-gatilho[aria-expanded="true"]::after{transform:translateY(.05em) rotate(-135deg)}
+.menu-lista{position:absolute;z-index:70;top:calc(100% + 6px);right:0;min-width:200px;display:grid;background:var(--paper);color:var(--ink);
+  border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px;box-shadow:6px 6px 0 var(--ink);animation:menu-entra .14s ease-out}
+.menu-lista[hidden]{display:none}
+.menu-lista>button,.menu-lista>a{width:100%;text-align:left;justify-content:flex-start;border:0;border-bottom:1px solid var(--line);box-shadow:none;background:transparent;color:inherit;min-height:44px;padding:10px 14px}
+.menu-lista>button:last-child,.menu-lista>a:last-child{border-bottom:0}
+.menu-lista>button:hover,.menu-lista>button:focus-visible,.menu-lista>a:hover,.menu-lista>a:focus-visible,.menu-lista [aria-checked="true"]{background:var(--ink);color:var(--paper);transform:none;box-shadow:none}
+.menu-lista>button.x{color:var(--blood)}
+.menu-lista>button.x:hover,.menu-lista>button.x:focus-visible{background:var(--blood);color:var(--paper)}
+.menu-fundo{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.28);pointer-events:none;display:none}
+@keyframes menu-entra{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:700px){
+  .menu-lista{position:fixed;left:0;right:0;top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));min-width:0;z-index:70;outline-offset:-5px;box-shadow:0 -4px 0 var(--ink);animation:menu-sobe .16s ease-out}
+  .menu-lista>button,.menu-lista>a{min-height:48px}
+  .menu-fundo{display:block}
+}
+@keyframes menu-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.menu-lista{animation:none}}
