@@ -327,6 +327,12 @@ label.chk input{width:auto;min-height:0}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
 html{scroll-behavior:smooth}
 
+/* entrada gravada: o traço aparece da esquerda para a direita, em passos, como tinta no papel */
+@keyframes gravar{from{clip-path:inset(-8px 100% -8px -8px)}to{clip-path:inset(-8px -8px -8px -8px)}}
+.gravando{animation:gravar .6s steps(12,end) both}
+.gravando .hachura{animation:gravar .9s .1s steps(16,end) both}
+#cv.gravando{animation:gravar .7s steps(16,end) both}
+
 /* detalhes e listas */
 details>summary{cursor:pointer}details>summary:hover{text-decoration:underline}
 .lapis svg{transition:transform .2s var(--ease)}.lapis:hover svg{transform:rotate(-12deg)}

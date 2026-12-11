@@ -243,6 +243,33 @@ def testar_mapas(p):
     if desenhos[("light", 1280)] != desenhos[("dark", 1280)]: falhas.append("mapas: desenho difere entre tema claro e escuro")
     return falhas
 
+def testar_gravar(p):
+    """Task 9: entrada 'gravada' e avisos; movimento reduzido mostra tudo sem animar."""
+    falhas = []
+    b = p.chromium.launch()
+    for reduzido in (False, True):
+        ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light", reduced_motion="reduce" if reduzido else "no-preference")
+        ctx.add_init_script("localStorage.setItem('portao','1')")
+        pg = ctx.new_page(); pg.erros = []; pg.on("pageerror", lambda e, pg=pg: pg.erros.append(str(e)))
+        pg.goto(f"{BASE}/index.html"); pg.wait_for_timeout(600)
+        rot = "movimento reduzido" if reduzido else "movimento normal"
+        pg.evaluate("Gravar.entrar(document.getElementById('card'))")
+        tem = pg.evaluate("document.getElementById('card').classList.contains('gravando')")
+        if reduzido:
+            vis = pg.evaluate("(()=>{const s=getComputedStyle(document.getElementById('card'));return [s.opacity,s.clipPath]})()")
+            if tem or vis != ["1", "none"]: falhas.append(f"{rot}: carta deveria aparecer inteira sem animar (classe {tem}, estilo {vis})")
+        else:
+            if not tem: falhas.append(f"{rot}: classe gravando não aplicada")
+            pg.wait_for_timeout(1300)
+            if pg.evaluate("document.getElementById('card').classList.contains('gravando')"): falhas.append(f"{rot}: classe gravando não saiu")
+        pg.evaluate("Toast.erro('Não foi possível salvar. Tente de novo.','t'); Toast.sucesso('Salvo.','u')"); pg.wait_for_timeout(500)
+        cores = pg.evaluate("(()=>{const r=getComputedStyle(document.documentElement).getPropertyValue('--blood').trim(),m=getComputedStyle(document.documentElement).getPropertyValue('--moss').trim();return [getComputedStyle(document.querySelector('.t-erro')).getPropertyValue('--c').trim()==r,getComputedStyle(document.querySelector('.t-sucesso')).getPropertyValue('--c').trim()==m]})()")
+        if cores != [True, True]: falhas.append(f"{rot}: cores dos avisos (erro=sangue, sucesso=verdete) {cores}")
+        falhas += [f"{rot}: erro {e[:100]}" for e in pg.erros]
+        ctx.close()
+    b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -257,6 +284,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_gravar(p):
+            falhas += 1; print("FALHA: gravar", m)
         for m in testar_mapas(p):
             falhas += 1; print("FALHA: mapas", m)
         for m in testar_inimigos(p):

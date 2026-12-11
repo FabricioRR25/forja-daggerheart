@@ -43,6 +43,18 @@ const Toast = (() => {
   return { mostrar, de, observar, sucesso: (m, f) => mostrar(m, "sucesso", f), erro: (m, f) => mostrar(m, "erro", f), aviso: (m, f) => mostrar(m, "aviso", f), info: (m, f) => mostrar(m, "info", f) };
 })();
 
+/* entrada "gravada": a moldura e a hachura se desenham em ~0,6 s quando algo novo é gerado.
+   Sem animação quando o sistema pede movimento reduzido: o conteúdo já aparece inteiro. */
+const Gravar = (() => {
+  const reduz = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function entrar(el) {
+    if (!el || reduz()) return;
+    el.classList.remove("gravando"); void el.offsetWidth; el.classList.add("gravando");
+    clearTimeout(el._gravaTimer); el._gravaTimer = setTimeout(() => el.classList.remove("gravando"), 1000);
+  }
+  return { entrar };
+})();
+
 /* tema claro/escuro: guarda a escolha em localStorage (tolerando bloqueio) e aplica em <html data-theme> */
 const Tema = (() => {
   const raiz = document.documentElement;

@@ -37,7 +37,7 @@ const Cond = (() => {
     for (const p of d.como) sheet.append(mk("p", p));
     sheet.append(mk("div", "Como acaba", "sub"), mk("p", d.fim), mk("p", d.dica, "note"), mk("p", GERAL, "note"));
     const outras = mk("div", null, "cond-outras");
-    for (const k of Object.keys(DADOS)) if (k !== nome) { const b = mk("button", k); b.type = "button"; b.onclick = () => { box.close(); abrir(k); }; outras.append(b); }
+    for (const k of Object.keys(DADOS)) if (k !== nome) { const b = mk("button", k); b.type = "button"; b.onclick = () => { box.close(); box.remove(); abrir(k); }; outras.append(b); }
     const fechar = mk("button", "Fechar", "main"); fechar.type = "button"; fechar.onclick = () => box.close();
     const act = mk("div", null, "actions"); act.append(fechar, mk("span", "Ver também:", "note"), outras);
     box.append(sheet, act);

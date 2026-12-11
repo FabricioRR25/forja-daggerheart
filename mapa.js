@@ -277,7 +277,7 @@ function gerar() {
   const env = envAtual(), titulo = env ? env.nome : (o.tipo === "caverna" ? "Caverna" : "Masmorra");
   atual = { m, o, titulo }; desc = null;
   $("titulo").textContent = titulo; $("info").textContent = `${m.salas.length} ${m.tipo === "caverna" ? "áreas" : "salas"} · semente ${o.semente}`;
-  desenhar($("cv"), m, o, titulo); { const cv = $("cv"); cv.classList.remove("novo"); void cv.offsetWidth; cv.classList.add("novo"); }
+  desenhar($("cv"), m, o, titulo); if (typeof Gravar !== "undefined") Gravar.entrar($("cv"));
   if (env) { desc = descLocal(env); $("status").textContent = temChave() ? "" : "Legenda montada com o ambiente. Para textos mais ricos, salve a chave do Gemini (página Ambientes) ou use o botão abaixo."; }
   else $("status").textContent = "";
   legenda(); if (env && temChave()) descrever(true);
@@ -420,7 +420,7 @@ function abrirSalvo(d) {
   for (const [id, k] of [["tipo", "tipo"], ["tam", "tam"], ["disp", "disp"], ["forma", "forma"], ["corr", "corr"], ["becos", "becos"], ["secr", "secr"]]) if (o[k]) $(id).value = o[k];
   $("esc").checked = !!o.esc; $("col").checked = !!o.col; mudouTipo();
   $("titulo").textContent = d.titulo; $("info").textContent = `${m.salas.length} ${m.tipo === "caverna" ? "áreas" : "salas"} · semente ${o.semente}`;
-  desenhar($("cv"), m, o, d.titulo); { const cv = $("cv"); cv.classList.remove("novo"); void cv.offsetWidth; cv.classList.add("novo"); }
+  desenhar($("cv"), m, o, d.titulo); if (typeof Gravar !== "undefined") Gravar.entrar($("cv"));
   legenda(); $("status").textContent = `Mapa aberto: ${d.titulo}.`;
   $("cv").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }

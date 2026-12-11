@@ -7,7 +7,7 @@
 <title>Forja de Ambientes</title>
 <script>try{var t=localStorage.getItem("tema");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap">
-<link rel="stylesheet" href="estilo.css?v=22">
+<link rel="stylesheet" href="estilo.css?v=23">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html" aria-current="page">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html">Mapas</a></nav></div></header>
@@ -45,7 +45,7 @@
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=4"></script>
 <script src="ficha.js?v=5"></script>
-<script src="condicoes.js?v=2"></script>
+<script src="condicoes.js?v=3"></script>
 <script src="conta.js?v=4"></script>
 <script src="srd.js?v=5"></script>
 <script src="dh.js?v=5"></script>
@@ -377,7 +377,7 @@ function renderList(items, status) {
     const env = it.data; if (!env || !env.nome) continue;
     const r = el("div", null, "saved-row"), o = el("button", `${env.nome} · Tier ${env.tier} · ${env.cena || env.tipo}`), x = el("button", "Excluir", "x");
     o.type = x.type = "button";
-    o.onclick = () => { curItem = it; show(normalize(JSON.parse(JSON.stringify(env)))); $("sheet").scrollIntoView({ behavior: "smooth" }); };
+    o.onclick = () => { curItem = it; show(normalize(JSON.parse(JSON.stringify(env)))); typeof Gravar !== "undefined" && Gravar.entrar($("sheet")); $("sheet").scrollIntoView({ behavior: "smooth" }); };
     x.onclick = async () => { if (x.textContent === "Excluir") { x.textContent = "Confirmar"; return; } try { await it.remove(); } catch { $("status").textContent = "Não foi possível excluir. Tente de novo."; } };
     r.append(o, x); L.append(r);
   }
@@ -394,7 +394,7 @@ function sync() {
   try { keep.checked && on ? localStorage.setItem("gkey", key.value.trim()) : localStorage.removeItem("gkey"); localStorage.setItem("gmodel", model.value.trim()); } catch {}
 }
 for (const i of [key, model, keep]) i.addEventListener("input", sync); sync();
-const done = (e, msg) => { curItem = null; show(e); $("status").textContent = msg; if (innerWidth < 921) $("sheet").scrollIntoView({ behavior: "smooth" }); };
+const done = (e, msg) => { curItem = null; show(e); typeof Gravar !== "undefined" && Gravar.entrar($("sheet")); $("status").textContent = msg; if (innerWidth < 921) $("sheet").scrollIntoView({ behavior: "smooth" }); };
 async function gemini(desc, c) {
   ctl = new AbortController(); go.disabled = true; $("stop").hidden = false; $("status").textContent = "Forjando com o Gemini…";
   try {
@@ -437,6 +437,6 @@ exemplo();
 Forja.load().then(l => { MON = l; if (cur && cur.nome === "Ponte das Lanternas Mortas") exemplo(); })
   .catch(() => { $("status").textContent = "Não consegui carregar o bestiário (srd.js). Confira se os arquivos srd.js e dh.js estão na mesma pasta do site."; });
 </script>
-<script src="ui.js?v=2"></script>
+<script src="ui.js?v=3"></script>
 </body>
 </html>
