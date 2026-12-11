@@ -97,7 +97,23 @@ JS_CONTROLES = """() => {
 def checar_controles(pg):
     return [f"controle: {e}" for e in pg.evaluate(JS_CONTROLES)[:6]]
 
-CHECAGENS = [checar_controles, checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
+JS_ESTILO = """() => {
+  const erros = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.matches('input[type=checkbox],input[type=radio],svg,svg *,.t-ic,.t-bar')) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const s = getComputedStyle(el), nome = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
+    if (parseFloat(s.borderTopLeftRadius) > 0 || s.borderTopLeftRadius.includes('%')) erros.push('canto arredondado ' + nome);
+    if (s.textTransform === 'uppercase') erros.push('caixa-alta ' + nome);
+    if (s.boxShadow.includes('rgba(0, 0, 0, 0.1') || /blur|backdrop/.test(s.backdropFilter || '') ) erros.push('sombra/vidro ' + nome);
+  }
+  return [...new Set(erros)];
+}"""
+
+def checar_estilo(pg):
+    return [f"estilo: {e}" for e in pg.evaluate(JS_ESTILO)[:6]]
+
+CHECAGENS = [checar_estilo, checar_controles, checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
 
 def testar_tema(p):
     """Task 3: botão de tema existe, alterna, persiste e tolera localStorage ruim."""
@@ -147,6 +163,34 @@ def testar_adversarios(p):
     b.close()
     return falhas
 
+ENV = {"v": 2, "nome": "Biblioteca Submersa", "descricao": "Livros sussurram sob a maré.", "cena": "Exploração", "terreno": "subterraneo", "tier": 1, "int": "Padrão",
+       "esperado": 1, "impulsos": ["a", "b"], "adversarios": ["Harpy"],
+       "habilidades": [{"nome": "Maré Alta", "tipo": "Ação", "medo": 0, "texto": "Quem falhar sofre {DANO} e fica Vulnerável.", "perguntas": "q"}]}
+
+def testar_ambientes(p):
+    """Task 6: ambiente salvo aberto — estilo, lápis 'Retocar', janela de condição, sem erros."""
+    import json
+    falhas = []
+    for tema in ("light", "dark"):
+        for largura in (1280, 390):
+            b = p.chromium.launch(); ctx = b.new_context(viewport={"width": largura, "height": 900}, color_scheme=tema)
+            ctx.add_init_script("localStorage.setItem('portao','1')")
+            ctx.add_init_script("localStorage.setItem('ambientes', %s)" % json.dumps(json.dumps([{"at": 1, "env": ENV}])))
+            pg = ctx.new_page(); pg.erros = []; pg.on("pageerror", lambda e, pg=pg: pg.erros.append(str(e)))
+            pg.goto(f"{BASE}/ambientes.html"); pg.wait_for_timeout(600)
+            pg.locator(".saved-row button").first.click(); pg.wait_for_timeout(400)
+            rot = f"ambientes salvo {tema} {largura}px"
+            falhas += [f"{rot}: {m}" for m in checar_estilo(pg) + checar_sem_estouro(pg)]
+            n = pg.locator("button.lapis").count()
+            if n == 0 or pg.locator("button.lapis[aria-label^='Retocar']").count() != n: falhas.append(f"{rot}: lápis sem 'Retocar' ({n} lápis)")
+            if pg.locator("button.cond").count():
+                pg.locator("button.cond").first.scroll_into_view_if_needed(); pg.locator("button.cond").first.click(); pg.wait_for_timeout(400)
+                if pg.locator("dialog.cond-modal[open]").count() != 1: falhas.append(f"{rot}: janela de condição não abriu")
+                falhas += [f"{rot}: janela: {m}" for m in checar_estilo(pg)]
+            falhas += [f"{rot}: erro {e[:100]}" for e in pg.erros]
+            b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -161,6 +205,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_ambientes(p):
+            falhas += 1; print("FALHA: ambientes", m)
         for m in testar_adversarios(p):
             falhas += 1; print("FALHA: adversários", m)
     print("OK" if not falhas else f"{falhas} falha(s)")
