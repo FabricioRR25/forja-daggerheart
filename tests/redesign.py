@@ -191,6 +191,33 @@ def testar_ambientes(p):
             b.close()
     return falhas
 
+FALSO = {"adversarios": [
+  {"nome": "Guardião da Maré", "funcao": "bruiser", "descricao": "Um colosso de coral.", "arma": "Punho de Coral", "alcance": "Corpo a Corpo", "dano": "fisico",
+   "experiencias": ["Força Bruta"], "habilidades": [{"nome": "Maré Alta", "tipo": "Ação", "temor": 1, "texto": "Alvos Próximos sofrem {DANO}."}]},
+  {"nome": "Sussurro de Tinta", "funcao": "minion", "descricao": "Nuvem de tinta.", "arma": "Toque", "alcance": "Próximo", "dano": "magico",
+   "experiencias": [], "habilidades": [{"nome": "Mancha", "tipo": "Reação", "temor": 0, "texto": "Cega quem toca."}]}]}
+
+def testar_inimigos(p):
+    """Task 7: Gemini simulado gera cartas com hachura; estilo e largura ok em claro/escuro, 1280 e 390."""
+    import json
+    falhas = []
+    for tema in ("light", "dark"):
+        for largura in (1280, 390):
+            b = p.chromium.launch(); ctx = b.new_context(viewport={"width": largura, "height": 900}, color_scheme=tema)
+            ctx.add_init_script("localStorage.setItem('portao','1')")
+            ctx.route("**/generativelanguage.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="application/json",
+                body=json.dumps({"candidates": [{"content": {"parts": [{"text": json.dumps(FALSO)}]}}]})))
+            pg = ctx.new_page(); pg.erros = []; pg.on("pageerror", lambda e, pg=pg: pg.erros.append(str(e)))
+            pg.goto(f"{BASE}/inimigos.html"); pg.wait_for_timeout(500)
+            pg.fill("#desc", "Guardiões de uma biblioteca submersa"); pg.click("#ia summary"); pg.fill("#gkey", "falsa"); pg.click("#go"); pg.wait_for_timeout(1200)
+            rot = f"inimigos {tema} {largura}px"
+            if pg.locator(".envcard").count() != 2: falhas.append(f"{rot}: esperava 2 cartas, veio {pg.locator('.envcard').count()}")
+            if pg.locator(".envcard .hachura[data-nivel]").count() != 2: falhas.append(f"{rot}: cartas sem hachura")
+            falhas += [f"{rot}: {m}" for m in checar_estilo(pg) + checar_sem_estouro(pg) + checar_controles(pg)]
+            falhas += [f"{rot}: erro {e[:100]}" for e in pg.erros]
+            b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -205,6 +232,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_inimigos(p):
+            falhas += 1; print("FALHA: inimigos", m)
         for m in testar_ambientes(p):
             falhas += 1; print("FALHA: ambientes", m)
         for m in testar_adversarios(p):
