@@ -71,7 +71,8 @@ const Conta = (() => {
   const btn = make("button"), box = make("dialog");
   btn.type = "button"; btn.className = "conta-btn"; box.className = "conta";
   document.head.append(css);
-  document.querySelector(".topbar-in").append(btn);
+  const espaco = document.querySelector(".prefs-conta");
+  if (espaco) { btn.setAttribute("role", "menuitem"); btn.tabIndex = -1; espaco.append(btn); } else document.querySelector(".topbar-in").append(btn);
   document.body.append(box);
 
   const refreshAll = () => Promise.all(stores.map(s => s.refresh()));

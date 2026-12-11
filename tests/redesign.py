@@ -116,24 +116,42 @@ def checar_estilo(pg):
 CHECAGENS = [checar_estilo, checar_controles, checar_tokens, checar_cores_antigas, checar_sem_estouro, checar_erros, checar_fonte]
 
 def testar_tema(p):
-    """Task 3: botão de tema existe, alterna, persiste e tolera localStorage ruim."""
+    """Menus 2: menu Preferências (tema automático/claro/escuro + conta), rótulo que muda, persistência e tolerância a localStorage ruim."""
     falhas = []
     for pagina in PAGINAS:
         if pagina == "login": continue
         b, pg = abrir(p, pagina, "light", 1280)
-        if pg.locator("#tema-btn").count() != 1:
-            falhas.append(f"{pagina}: #tema-btn ausente"); b.close(); continue
-        pg.click("#tema-btn"); pg.wait_for_timeout(150)
-        if pg.evaluate("document.documentElement.dataset.theme") != "dark": falhas.append(f"{pagina}: clique não aplicou tema escuro")
+        if pg.locator("#tema-btn").count() != 0: falhas.append(f"{pagina}: #tema-btn antigo ainda existe")
+        if pg.locator("#prefs-btn").count() != 1:
+            falhas.append(f"{pagina}: #prefs-btn ausente"); b.close(); continue
+        if pg.evaluate("typeof Menu") != "object": falhas.append(f"{pagina}: Menu não existe antes dos scripts da página")
+        texto = lambda: pg.locator("#prefs-btn").inner_text().strip()
+        escolher = lambda k: (pg.click("#prefs-btn"), pg.wait_for_timeout(120), pg.click(f"[data-tema={k}]"), pg.wait_for_timeout(150))
+        tema = lambda: pg.evaluate("document.documentElement.dataset.theme || null")
+        if not texto().startswith("Tema automático"): falhas.append(f"{pagina}: primeiro acesso deveria dizer 'Tema automático' (diz '{texto()}')")
+        escolher("escuro")
+        if tema() != "dark" or texto() != "Tema escuro": falhas.append(f"{pagina}: escolher Escuro -> tema={tema()} texto='{texto()}'")
+        pg.click("#prefs-btn"); pg.wait_for_timeout(120)
+        if pg.get_attribute("[data-tema=escuro]", "aria-checked") != "true" or pg.get_attribute("[data-tema=claro]", "aria-checked") != "false": falhas.append(f"{pagina}: aria-checked não marca Escuro")
+        if not pg.locator(".prefs-conta .conta-btn").is_visible() or pg.locator(".prefs-conta .conta-btn").inner_text().strip() != "Entrar": falhas.append(f"{pagina}: botão de conta não está no menu")
+        pg.keyboard.press("Escape")
         pg.reload(); pg.wait_for_timeout(500)
-        if pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()") != "#0e0f0c": falhas.append(f"{pagina}: tema escuro não persistiu")
-        # valor inválido salvo: cai no tema do sistema, sem erro
+        if pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()") != "#0e0f0c" or texto() != "Tema escuro": falhas.append(f"{pagina}: tema escuro não persistiu")
+        escolher("claro")
+        if tema() != "light" or texto() != "Tema claro": falhas.append(f"{pagina}: escolher Claro -> tema={tema()} texto='{texto()}'")
+        escolher("auto")
+        if tema() is not None or pg.evaluate("localStorage.getItem('tema')") is not None or texto() != "Tema automático": falhas.append(f"{pagina}: Automático não limpou (tema={tema()}, texto='{texto()}')")
+        # automático acompanha o sistema ao vivo (ícone)
+        icone = lambda: pg.evaluate("document.querySelector('#prefs-btn svg').innerHTML")
+        antes = icone(); pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(200)
+        if icone() == antes: falhas.append(f"{pagina}: ícone não acompanhou o sistema em automático")
+        # valor inválido salvo: cai em automático, sem erro
         pg.evaluate("localStorage.setItem('tema','lixo')"); pg.reload(); pg.wait_for_timeout(500)
-        if pg.evaluate("document.documentElement.dataset.theme") not in (None, ""): falhas.append(f"{pagina}: valor inválido aplicou tema")
+        if tema() is not None or texto() != "Tema automático": falhas.append(f"{pagina}: valor inválido deveria cair em automático")
         # gravação bloqueada: alterna na sessão sem exceção
         pg.evaluate("(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='tema')throw new Error('bloqueado');return o.call(this,k,v)}})()")
-        pg.click("#tema-btn"); pg.wait_for_timeout(150)
-        if pg.evaluate("document.documentElement.dataset.theme") != "dark": falhas.append(f"{pagina}: sem localStorage não alternou")
+        escolher("escuro")
+        if tema() != "dark": falhas.append(f"{pagina}: sem localStorage não alternou")
         falhas += [f"{pagina}: {m}" for m in checar_erros(pg)]
         b.close()
     return falhas

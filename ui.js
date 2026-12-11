@@ -91,7 +91,7 @@ const Menu = (() => {
       else if (e.key === "End") { e.preventDefault(); foco(-1); }
       else if (e.key === "Tab") api.fechar();
     });
-    lista.addEventListener("click", e => { if (e.target.closest('[role^="menuitem"]')) api.fechar(true); });
+    lista.addEventListener("click", e => { if (e.target.closest('[role^="menuitem"]')) api.fechar(!document.querySelector("dialog[open]")); });
     api.focar = foco;
     return api;
   }
@@ -110,26 +110,54 @@ const Menu = (() => {
   return { criar, mais };
 })();
 
-/* tema claro/escuro: guarda a escolha em localStorage (tolerando bloqueio) e aplica em <html data-theme> */
+/* tema: "auto" (segue o sistema) | "claro" | "escuro". A escolha vai para localStorage (tolerando bloqueio) e para <html data-theme> */
 const Tema = (() => {
-  const raiz = document.documentElement;
-  const escuroAgora = () => raiz.dataset.theme ? raiz.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  /* valor: "claro" | "escuro" | "auto" (volta a seguir o sistema) */
+  const raiz = document.documentElement, sistema = matchMedia("(prefers-color-scheme: dark)");
+  const ROTULO = { auto: "Tema automático", claro: "Tema claro", escuro: "Tema escuro" };
+  const SOL = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const LUA = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>';
+  let modo = "auto";
+  const escuroAgora = () => modo === "auto" ? sistema.matches : modo === "escuro";
+  const atual = () => modo;
+  function pintar() {
+    const g = document.getElementById("prefs-btn"); if (!g) return;
+    g.querySelector("svg").innerHTML = escuroAgora() ? LUA : SOL;
+    g.querySelector(".prefs-txt").textContent = ROTULO[modo];
+    g.setAttribute("aria-label", "Preferências: " + ROTULO[modo]);
+    for (const i of document.querySelectorAll("[data-tema]")) i.setAttribute("aria-checked", String(i.dataset.tema === modo));
+  }
   function aplicar(valor) {
-    if (valor === "claro") raiz.dataset.theme = "light"; else if (valor === "escuro") raiz.dataset.theme = "dark"; else delete raiz.dataset.theme;
-    try { if (valor === "auto") localStorage.removeItem("tema"); else localStorage.setItem("tema", valor); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
-    const b = document.getElementById("tema-btn"); if (b) b.setAttribute("aria-pressed", String(escuroAgora()));
+    modo = valor === "claro" || valor === "escuro" ? valor : "auto";
+    if (modo === "claro") raiz.dataset.theme = "light"; else if (modo === "escuro") raiz.dataset.theme = "dark"; else delete raiz.dataset.theme;
+    try { if (modo === "auto") localStorage.removeItem("tema"); else localStorage.setItem("tema", modo); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
+    pintar();
+  }
+  function montarMenu(barra) {
+    const wrap = document.createElement("div"); wrap.className = "menu menu-prefs";
+    const g = document.createElement("button"); g.type = "button"; g.id = "prefs-btn"; g.className = "menu-gatilho";
+    g.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span class="prefs-txt"></span>';
+    const lista = document.createElement("div"); lista.className = "menu-lista"; lista.setAttribute("aria-label", "Preferências");
+    const gt = document.createElement("div"); gt.setAttribute("role", "group"); gt.setAttribute("aria-label", "Tema");
+    gt.innerHTML = '<span class="menu-titulo" aria-hidden="true">Tema</span>';
+    for (const [k, t] of [["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]]) {
+      const i = document.createElement("button"); i.type = "button"; i.dataset.tema = k; i.textContent = t; i.tabIndex = -1;
+      i.setAttribute("role", "menuitemradio"); i.onclick = () => aplicar(k); gt.append(i);
+    }
+    const gc = document.createElement("div"); gc.className = "prefs-conta"; gc.setAttribute("role", "group"); gc.setAttribute("aria-label", "Conta");
+    gc.innerHTML = '<span class="menu-titulo" aria-hidden="true">Conta</span>';
+    lista.append(gt, gc); wrap.append(g, lista); barra.append(wrap);
+    Menu.criar(g, lista);
   }
   function iniciar() {
     let salvo = null; try { salvo = localStorage.getItem("tema"); } catch (e) { /* ignorado */ }
-    if (salvo === "claro" || salvo === "escuro") aplicar(salvo); else delete raiz.dataset.theme;
-    const barra = document.querySelector(".topbar-in"); if (!barra || document.getElementById("tema-btn")) return;
-    const b = document.createElement("button"); b.type = "button"; b.id = "tema-btn"; b.textContent = "Tema escuro";
-    b.setAttribute("aria-pressed", String(escuroAgora()));
-    b.onclick = () => aplicar(escuroAgora() ? "claro" : "escuro");
-    barra.append(b);
+    modo = salvo === "claro" || salvo === "escuro" ? salvo : "auto";
+    if (modo === "claro") raiz.dataset.theme = "light"; else if (modo === "escuro") raiz.dataset.theme = "dark"; else delete raiz.dataset.theme;
+    const barra = document.querySelector(".topbar-in");
+    if (barra && !document.getElementById("prefs-btn")) montarMenu(barra);
+    pintar();
+    sistema.addEventListener("change", pintar);
   }
-  return { aplicar, iniciar };
+  return { aplicar, atual, iniciar };
 })();
 Tema.iniciar();
 
