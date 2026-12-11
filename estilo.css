@@ -92,7 +92,7 @@ h2 i{font:700 13px var(--ui);display:inline-grid;place-items:center;min-width:22
 h3{font:700 15px var(--ui)}
 .note,.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
 .warn{color:var(--warn)}
-.sub{font:700 13px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
+.sub{font:600 17px var(--ui);color:var(--ink-soft)}
 
 /* formulários: campos de impressão, com linha grossa embaixo */
 label{display:grid;gap:5px;font:600 15px var(--ui);color:var(--ink-soft);align-content:start}
@@ -167,15 +167,17 @@ button.main:disabled{cursor:progress;opacity:.9;background:repeating-linear-grad
 .lib li.empty{padding:14px;color:var(--muted)}
 #bulk{margin-top:12px;min-height:200px}
 
-/* carta de adversário */
-#card,.sheet{font-family:var(--serif);font-size:17px;line-height:1.5;overflow-wrap:anywhere}
-#card h3,.sheet h2{font:400 38px/1 var(--display);display:block;margin:0 0 4px;text-wrap:balance}
-#card .stats,.sheet .stats{background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:14px 0;display:grid;gap:4px;font-variant-numeric:tabular-nums}
-.feat{display:flex;gap:8px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+/* carta de adversário: o nome é o elemento mais forte; a hachura mede a ameaça */
+#card,.sheet{font:400 18px/1.55 var(--leitura);overflow-wrap:anywhere;hyphens:none}
+#card h3,.sheet h2{font:400 42px/1 var(--display);display:block;margin:0 0 6px;text-wrap:balance;border:0;padding:0}
+#card .hachura,.sheet .hachura{margin:8px 0 4px}
+#card .stats,.sheet .stats{background:var(--tint);border:1px solid var(--ink);padding:12px 14px;margin:14px 0;display:grid;gap:4px;font:500 17px var(--ui);font-variant-numeric:tabular-nums}
+#card .stats[data-nivel="3"],#card .stats[data-nivel="4"],.sheet .stats[data-nivel="3"],.sheet .stats[data-nivel="4"]{border-left:7px solid var(--blood)}
+.feat{display:flex;gap:8px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--ink)}
 .feat>div{flex:1;min-width:0}
-[contenteditable]{border-radius:4px;outline-offset:2px}[contenteditable]:hover{background:var(--tint)}
+[contenteditable]{outline-offset:3px}[contenteditable]:hover{background:var(--tint)}
 #result{display:grid;gap:14px;min-width:0}#result>.row,#result>.note{margin:0}
-#why>div{margin-top:4px}#why button{padding:3px 10px;font-size:12px;min-height:30px}
+#why>div{margin-top:4px}#why button{padding:3px 10px;font-size:14px;min-height:30px}
 
 /* encontro e tabelas */
 .bar{height:14px;background:var(--paper);border:1px solid var(--ink);overflow:hidden;margin:14px 0 8px}

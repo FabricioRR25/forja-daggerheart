@@ -122,6 +122,31 @@ def testar_tema(p):
         b.close()
     return falhas
 
+def testar_adversarios(p):
+    """Task 5: hachura de ameaça na carta e na ficha; nome longo não estoura a 390 px."""
+    falhas = []
+    b, pg = abrir(p, "index", "light", 1280)
+    nivel = lambda: pg.evaluate("(document.querySelector('#card .hachura')||{dataset:{}}).dataset.nivel||null")
+    for t in ("1", "4"):
+        pg.select_option("#tier", t); pg.wait_for_timeout(200)
+        if nivel() != t: falhas.append(f"carta: hachura do tier {t} ausente (veio {nivel()})")
+    passo, cor, sangue = pg.evaluate("""() => { const h = document.querySelector('#card .hachura'); if (!h) return [null, null, null];
+      const s = getComputedStyle(h), r = getComputedStyle(document.documentElement);
+      return [s.getPropertyValue('--p').trim(), s.getPropertyValue('--hc').trim(), r.getPropertyValue('--blood').trim()]; }""")
+    if passo != "3px" or cor != sangue: falhas.append(f"carta tier 4: passo {passo}, cor {cor}, esperado 3px e {sangue}")
+    pg.select_option("#tier", "1"); pg.wait_for_timeout(200)
+    passo1, cor1 = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('#card .hachura')||document.body);return [s.getPropertyValue('--p').trim(),s.getPropertyValue('--hc').trim()]})()")
+    if passo1 != "10px" or cor1 == sangue: falhas.append(f"carta tier 1: passo {passo1}, cor {cor1}, esperado 10px e tinta")
+    pg.evaluate("Ficha.abrir({dh:1,n:'Lobo das Cinzas',r:'bruiser',tier:4})"); pg.wait_for_timeout(300)
+    if pg.locator("dialog.ficha .hachura[data-nivel='4']").count() != 1: falhas.append("ficha em janela sem hachura tier 4")
+    falhas += checar_erros(pg); b.close()
+    b, pg = abrir(p, "index", "light", 390)
+    pg.evaluate("""() => { const h = document.querySelector('#card h3'); h.textContent = 'Gigantesco Devorador de Mundos Esquecidos e Supercalifragilisticoexpialidosamente Antigo'; h.dispatchEvent(new Event('input')); }""")
+    pg.wait_for_timeout(200)
+    falhas += [f"390px: {m}" for m in checar_sem_estouro(pg)]
+    b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -136,6 +161,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_adversarios(p):
+            falhas += 1; print("FALHA: adversários", m)
     print("OK" if not falhas else f"{falhas} falha(s)")
     sys.exit(1 if falhas else 0)
 

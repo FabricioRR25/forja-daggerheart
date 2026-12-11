@@ -7,7 +7,7 @@
 <title>Forja de Adversários</title>
 <script>try{var t=localStorage.getItem("tema");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap">
-<link rel="stylesheet" href="estilo.css?v=19">
+<link rel="stylesheet" href="estilo.css?v=20">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html" aria-current="page">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html">Mapas</a></nav></div></header>
@@ -138,9 +138,10 @@ function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.te
 function editable(e,set){e.contentEditable='true';e.spellcheck=false;e.oninput=()=>set(e.textContent);return e}
 function draw(){
  const c=$('card');c.innerHTML='';
- c.append(editable(el('h3',res.name),v=>res.name=v),el('div',`Tier ${res.tier} · ${TYPES[res.type][0]} · ${costOf(res.type)} ${costOf(res.type)>1?'pontos':'ponto'} de batalha`,'sub'));
+ const ht=el('div',null,'hachura');ht.dataset.nivel=res.tier;ht.setAttribute('role','img');ht.setAttribute('aria-label','Nível de ameaça: tier '+res.tier);
+ c.append(editable(el('h3',res.name),v=>res.name=v),el('div',`Tier ${res.tier} · ${TYPES[res.type][0]} · ${costOf(res.type)} ${costOf(res.type)>1?'pontos':'ponto'} de batalha`,'sub'),ht);
  if(res.desc)c.append(el('p',res.desc,'desc'));
- const s=el('div',null,'stats');lines(res).forEach(l=>s.append(el('div',l)));c.append(s,el('div','Habilidades','sub'));
+ const s=el('div',null,'stats');s.dataset.nivel=res.tier;lines(res).forEach(l=>s.append(el('div',l)));c.append(s,el('div','Habilidades','sub'));
  res.features.forEach((f,i)=>{const row=el('div',null,'feat'),d=el('div'),x=el('button','×','x');d.append(el('b',`${f.name} · ${f.kind}. `),Cond.editavel(editable(el('span',f.text),v=>f.text=v)));x.setAttribute('aria-label','Remover '+f.name);x.onclick=()=>{res.features.splice(i,1);draw()};row.append(d,x);c.append(row)});
  if(!res.features.length)c.append(el('p','Sem habilidades especiais.'));
  $('left').textContent=res.left.length?`Ficaram de fora (adicione à mão se fizerem falta): ${res.left.join(', ')}.`:'';

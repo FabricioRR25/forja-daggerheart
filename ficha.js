@@ -211,8 +211,9 @@ function abrir(m){
  const r=fichaDe(m),box=document.createElement('dialog'),mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
  box.className='ficha';
  const sheet=mk('div',null,'sheet');
- sheet.append(mk('h2',r.name),mk('div',rotulo(r),'sub'));
- const st=mk('div',null,'stats');lines(r).forEach(l=>st.append(mk('div',l)));sheet.append(st);
+ const ht=mk('div',null,'hachura');ht.dataset.nivel=r.tier;ht.setAttribute('role','img');ht.setAttribute('aria-label','Nível de ameaça: tier '+r.tier);
+ sheet.append(mk('h2',r.name),mk('div',rotulo(r),'sub'),ht);
+ const st=mk('div',null,'stats');st.dataset.nivel=r.tier;lines(r).forEach(l=>st.append(mk('div',l)));sheet.append(st);
  sheet.append(mk('div','Habilidades','sub'));
  for(const f of r.features){const d=mk('div',null,'feat'),w=mk('div'),b=mk('b',`${f.name} · ${f.kind}. `),tx=mk('span',f.text);if(typeof Cond!=='undefined')Cond.enfeitar(tx);w.append(b,tx);d.append(w);sheet.append(d)}
  if(!r.features.length)sheet.append(mk('p','Sem habilidades especiais.'));
