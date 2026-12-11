@@ -287,6 +287,25 @@ def testar_png(p):
     falhas += checar_erros(pg); b.close()
     return falhas
 
+def testar_nome_longo(p):
+    """Review Focus: nomes enormes e textos sem espaço não estouram a moldura a 390 px."""
+    import json
+    nome = "Supercalifragilisticoespialidosamente" * 2
+    env = dict(ENV, nome=nome, descricao="x" * 120, tier=3, impulsos=["a" * 60],
+               habilidades=[{"nome": nome, "tipo": "Ação", "medo": 1, "texto": "y" * 150 + " {DANO}", "perguntas": "q" * 100}])
+    falhas = []
+    for pagina in ("ambientes", "encontros", "mapas", "inimigos"):
+        for tema in ("light", "dark"):
+            b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 390, "height": 900}, color_scheme=tema)
+            ctx.add_init_script("localStorage.setItem('portao','1')")
+            ctx.add_init_script("localStorage.setItem('ambientes', %s)" % json.dumps(json.dumps([{"at": 1, "env": env}])))
+            pg = ctx.new_page(); pg.goto(f"{BASE}/{pagina}.html"); pg.wait_for_timeout(600)
+            if pagina == "ambientes": pg.locator(".saved-row button").first.click(); pg.wait_for_timeout(800)
+            if pagina in ("mapas", "inimigos"): pg.select_option("#envSel", "0"); pg.wait_for_timeout(300)
+            falhas += [f"nome longo {pagina} {tema}: {m}" for m in checar_sem_estouro(pg)]
+            b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -301,6 +320,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_nome_longo(p):
+            falhas += 1; print("FALHA:", m)
         for m in testar_png(p):
             falhas += 1; print("FALHA: png", m)
         for m in testar_gravar(p):
