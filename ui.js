@@ -1,4 +1,4 @@
-/* Interface: avisos no canto da tela, menu fixo no rodapé do celular e sombra no topo ao rolar. */
+/* Interface: avisos no canto da tela, menus e tema. */
 const Toast = (() => {
   const ICONES = {
     sucesso: '<path d="M20 6 9 17l-5-5"/>',
@@ -21,7 +21,12 @@ const Toast = (() => {
     t.append(ic, tx, x);
     const ms = tipo === "carregando" ? 0 : tipo === "erro" ? 8000 : tipo === "aviso" ? 6500 : 4200;
     if (ms) { const bar = mk("i", "t-bar"); bar.style.animationDuration = ms + "ms"; t.append(bar); t.timer = setTimeout(() => tirar(t), ms); t.onmouseenter = () => { clearTimeout(t.timer); bar.style.animationPlayState = "paused"; }; t.onmouseleave = () => { bar.style.animationPlayState = "running"; t.timer = setTimeout(() => tirar(t), 1800); }; }
-    const c = raiz(); c.prepend(t); while (c.children.length > 4) tirar(c.lastElementChild);
+    const c = raiz(); c.prepend(t);
+    while (c.children.length > 4) {
+      const velho = c.lastElementChild;
+      tirar(velho);
+      velho.remove();
+    }
     if (fonte) porFonte.set(fonte, t);
     return t;
   }
@@ -123,7 +128,7 @@ const Tema = (() => {
     const g = document.getElementById("prefs-btn"); if (!g) return;
     g.querySelector("svg").innerHTML = escuroAgora() ? LUA : SOL;
     g.querySelector(".prefs-txt").textContent = ROTULO[modo];
-    g.setAttribute("aria-label", "Preferências: " + ROTULO[modo]);
+    g.setAttribute("aria-label", ROTULO[modo]);
     for (const i of document.querySelectorAll("[data-tema]")) i.setAttribute("aria-checked", String(i.dataset.tema === modo));
   }
   function aplicar(valor) {
@@ -136,16 +141,14 @@ const Tema = (() => {
     const wrap = document.createElement("div"); wrap.className = "menu menu-prefs";
     const g = document.createElement("button"); g.type = "button"; g.id = "prefs-btn"; g.className = "menu-gatilho";
     g.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span class="prefs-txt"></span>';
-    const lista = document.createElement("div"); lista.className = "menu-lista"; lista.setAttribute("aria-label", "Preferências");
+    const lista = document.createElement("div"); lista.className = "menu-lista"; lista.setAttribute("aria-label", "Tema");
     const gt = document.createElement("div"); gt.setAttribute("role", "group"); gt.setAttribute("aria-label", "Tema");
     gt.innerHTML = '<span class="menu-titulo" aria-hidden="true">Tema</span>';
     for (const [k, t] of [["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]]) {
       const i = document.createElement("button"); i.type = "button"; i.dataset.tema = k; i.textContent = t; i.tabIndex = -1;
       i.setAttribute("role", "menuitemradio"); i.onclick = () => aplicar(k); gt.append(i);
     }
-    const gc = document.createElement("div"); gc.className = "prefs-conta"; gc.setAttribute("role", "group"); gc.setAttribute("aria-label", "Conta");
-    gc.innerHTML = '<span class="menu-titulo" aria-hidden="true">Conta</span>';
-    lista.append(gt, gc); wrap.append(g, lista); barra.append(wrap);
+    lista.append(gt); wrap.append(g, lista); barra.append(wrap);
     Menu.criar(g, lista);
   }
   function iniciar() {
@@ -160,26 +163,6 @@ const Tema = (() => {
   return { aplicar, atual, iniciar };
 })();
 Tema.iniciar();
-
-/* menu do rodapé (celular): nasce dos links que já existem no topo */
-(function () {
-  const ICO = {
-    "index.html": '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
-    "ambientes.html": '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
-    "encontros.html": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 8v.01M16 8v.01M12 12v.01M8 16v.01M16 16v.01"/>',
-    "inimigos.html": '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/>',
-    "mapas.html": '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>'
-  };
-  const links = [...document.querySelectorAll(".topnav a")]; if (!links.length) return;
-  const nav = document.createElement("nav"); nav.className = "bnav"; nav.setAttribute("aria-label", "Páginas");
-  for (const a of links) {
-    const b = document.createElement("a"); b.href = a.getAttribute("href"); if (a.getAttribute("aria-current")) b.setAttribute("aria-current", "page");
-    b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[b.getAttribute("href")] || ""}</svg><span>${a.textContent}</span>`;
-    nav.append(b);
-  }
-  document.body.append(nav); document.documentElement.classList.add("bnav-on");
-  const topo = document.querySelector(".topbar"); if (topo) { const f = () => topo.classList.toggle("rolou", scrollY > 6); addEventListener("scroll", f, { passive: true }); f(); }
-})();
 
 /* mensagens que o app escreve nestes elementos viram avisos */
 setTimeout(() => { for (const id of ["status", "msg"]) Toast.observar(document.getElementById(id), id); }, 250);

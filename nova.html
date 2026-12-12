@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <script src="portao.js?v=4"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Forja</title>
+  <script>
+    /* o tema precisa valer antes da primeira pintura */
+    try {
+      var tema = localStorage.getItem("tema");
+      if (tema === "claro") {
+        document.documentElement.dataset.theme = "light";
+      } else if (tema === "escuro") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Alegreya:ital,wght@0,400;0,600;1,400&family=Texturina:opsz,wght@12..72,500;12..72,700;12..72,800&display=swap">
+  <link rel="stylesheet" href="forja.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <button type="button" id="abre-lado" class="abre-lado" aria-controls="lado" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M3 6h18M3 12h18M3 18h18"/>
+        </svg>
+        <span id="onde">Local</span>
+      </button>
+      <a class="brand" href="#local">Forja</a>
+      <a id="bes-chip" class="chip" href="#luta">Luta</a>
+    </div>
+  </header>
+  <script src="ui.js?v=8"></script>
+  <div class="casa">
+    <nav class="lado" id="lado" aria-label="Partes da Forja"></nav>
+    <main class="areas">
+
+      <section class="area" id="a-local">
+        <header class="cabeca">
+          <h1>Local</h1>
+          <p>Descreva onde a cena acontece. O mapa, os encontros e os inimigos criados usam este local.</p>
+        </header>
+        <div class="duas">
+          <div class="peca forma">
+            <form id="amb-form" class="panel field" novalidate>
+              <h2>Descreva o ambiente</h2>
+              <label for="amb-local">O local ou a situação
+                <textarea id="amb-local" maxlength="2000" placeholder="Ex.: uma biblioteca submersa onde os livros sussurram e a maré sobe a cada hora"></textarea>
+              </label>
+              <fieldset>
+                <legend>Terreno</legend>
+                <div class="pills" id="amb-terrenos" role="radiogroup" aria-label="Terreno"></div>
+                <p class="hint">Os adversários em potencial saem dos monstros que vivem neste terreno.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Tipo de cena</legend>
+                <div class="seg" id="amb-cenas"></div>
+                <p class="hint" id="amb-cenaHint"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Tier</legend>
+                <div class="seg" id="amb-tiers"></div>
+                <p class="hint" id="amb-tierHint"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Intensidade</legend>
+                <div class="seg" id="amb-ints"></div>
+                <p class="hint" id="amb-intHint"></p>
+              </fieldset>
+              <details id="amb-ia">
+                <summary>Gerar com o Gemini (opcional)</summary>
+                <div class="field" style="margin-top:12px">
+                  <label for="amb-gkey">Sua chave de API
+                    <input id="amb-gkey" type="password" autocomplete="new-password" placeholder="Criada no Google AI Studio">
+                  </label>
+                  <label for="amb-gmodel">Modelo
+                    <input id="amb-gmodel" type="text" placeholder="gemini-3.8-flash">
+                  </label>
+                  <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-weight:500">
+                    <input type="checkbox" id="amb-gkeep"> Lembrar a chave neste navegador
+                  </label>
+                  <p class="hint" style="margin:0">A chave vai direto do seu navegador para o Google. Sem chave, use o modo de copiar e colar abaixo.</p>
+                </div>
+              </details>
+              <div>
+                <button class="main" id="amb-go" type="submit" style="width:100%">Gerar ambiente</button>
+                <button type="button" id="amb-stop" hidden style="width:100%;margin-top:8px">Parar</button>
+              </div>
+              <p id="amb-status" role="status" class="note" style="margin:0"></p>
+              <div id="amb-manual" hidden class="field">
+                <label for="amb-resp">Resposta da IA
+                  <textarea id="amb-resp" placeholder="Depois de copiar o pedido, cole aqui a resposta que a IA devolver"></textarea>
+                </label>
+                <button type="button" id="amb-mount">2. Montar ficha</button>
+              </div>
+            </form>
+          </div>
+          <div class="folha" id="sec-local">
+            <article class="panel sheet envsheet" id="amb-sheet" aria-live="polite"></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="area" id="a-mapa" hidden>
+        <header class="cabeca">
+          <h1>Mapa</h1>
+          <p>Sorteie o desenho do lugar e, se quiser, peça a descrição de cada sala.</p>
+        </header>
+        <div class="duas">
+          <div class="peca forma">
+            <form id="map-form" class="panel field" onsubmit="return false">
+              <h2>Monte o mapa</h2>
+              <fieldset>
+                <legend>Usar o ambiente</legend>
+                <select id="map-envSel" aria-label="Ambiente salvo">
+                  <option value="">O local atual</option>
+                </select>
+                <p class="hint" id="map-envHint">Com um ambiente escolhido, o Gemini descreve cada sala usando o clima, os perigos e os adversários dele.</p>
+              </fieldset>
+              <div class="grid two">
+                <label>Tipo
+                  <select id="map-tipo">
+                    <option value="masmorra">Masmorra (salas e corredores)</option>
+                    <option value="caverna">Caverna</option>
+                  </select>
+                </label>
+                <label>Tamanho
+                  <select id="map-tam">
+                    <option value="p">Pequeno</option>
+                    <option value="m" selected>Médio</option>
+                    <option value="g">Grande</option>
+                  </select>
+                </label>
+                <label>Semente (opcional)
+                  <input id="map-seed" type="text" placeholder="vazio = sempre novo" autocomplete="off">
+                </label>
+              </div>
+              <details class="mais-opcoes">
+                <summary>Mais opções</summary>
+                <div class="grid two">
+                  <label>Salas
+                    <select id="map-disp">
+                      <option value="esparsa">Esparsas</option>
+                      <option value="media" selected>Equilibradas</option>
+                      <option value="densa">Densas</option>
+                    </select>
+                  </label>
+                  <label>Formato
+                    <select id="map-forma">
+                      <option value="rect">Retangular</option>
+                      <option value="round">Redondo</option>
+                      <option value="cross">Em cruz</option>
+                    </select>
+                  </label>
+                  <label class="so-masmorra">Corredores
+                    <select id="map-corr">
+                      <option value="reto">Retos</option>
+                      <option value="torto" selected>Tortuosos</option>
+                    </select>
+                  </label>
+                  <label class="so-masmorra">Becos sem saída
+                    <select id="map-becos">
+                      <option value="nenhum">Nenhum</option>
+                      <option value="alguns" selected>Alguns</option>
+                      <option value="varios">Vários</option>
+                    </select>
+                  </label>
+                  <label class="so-masmorra">Portas secretas
+                    <select id="map-secr">
+                      <option value="nenhuma">Nenhuma</option>
+                      <option value="algumas" selected>Algumas</option>
+                      <option value="muitas">Muitas</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="chk so-masmorra">
+                  <input type="checkbox" id="map-esc" checked> Escadas
+                </label>
+                <label class="chk so-masmorra">
+                  <input type="checkbox" id="map-col" checked> Colunas nas salas grandes
+                </label>
+              </details>
+              <button class="main" id="map-gerar" type="button" style="width:100%">Gerar mapa novo</button>
+              <p class="hint" style="margin:0">Cada clique sorteia um desenho diferente. Para refazer um mapa de que gostou, digite a semente dele no campo acima.</p>
+              <hr>
+              <h2>Descreva as salas</h2>
+              <button type="button" id="map-desc" style="width:100%">Descrever salas com o Gemini</button>
+              <button type="button" id="map-stop" hidden style="width:100%">Parar</button>
+              <p id="map-status" role="status" class="note" style="margin:0"></p>
+              <div id="map-manual" hidden class="field">
+                <label for="map-resp">Resposta da IA
+                  <textarea id="map-resp" placeholder="Cole aqui a resposta que a IA devolver"></textarea>
+                </label>
+                <button type="button" id="map-mount">Aplicar descrições</button>
+              </div>
+            </form>
+          </div>
+          <div class="folha pilha">
+            <section class="panel" aria-live="polite">
+              <div class="maphead">
+                <h2 id="map-titulo">Mapa</h2>
+                <span class="note" id="map-info"></span>
+              </div>
+              <canvas id="map-cv" role="img" aria-label="Mapa gerado"></canvas>
+              <div class="actions">
+                <button class="main" id="map-salvar" type="button">Salvar mapa</button>
+                <button id="map-png" type="button">Baixar imagem</button>
+                <button id="map-copiar" type="button">Copiar semente</button>
+              </div>
+            </section>
+            <section class="panel">
+              <h2>Legenda</h2>
+              <div id="map-legenda"></div>
+              <div class="actions">
+                <button id="map-copiaLeg" type="button">Copiar legenda</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="area" id="a-bestiario" hidden>
+        <header class="cabeca">
+          <h1>Bestiário</h1>
+          <p>Escolha um monstro de D&amp;D e receba a carta dele já convertida para Daggerheart.</p>
+        </header>
+        <div class="duas larga">
+          <div class="peca forma">
+            <section aria-label="Escolher monstro">
+              <h2>Escolha o monstro</h2>
+              <div class="tabs" role="tablist">
+                <button type="button" role="tab" id="bes-tab-lib" aria-controls="bes-pane-lib" aria-selected="true">Bestiário</button>
+                <button type="button" role="tab" id="bes-tab-paste" aria-controls="bes-pane-paste" aria-selected="false">Colar minha ficha</button>
+              </div>
+              <div id="bes-pane-lib" role="tabpanel" aria-labelledby="bes-tab-lib">
+                <input id="bes-fq" type="search" placeholder="Buscar por nome: dragão, goblin…" aria-label="Buscar por nome">
+                <div class="grid three">
+                  <label>Ambiente
+                    <select id="bes-fa"></select>
+                  </label>
+                  <label>Tier
+                    <select id="bes-ft"></select>
+                  </label>
+                  <label>Função
+                    <select id="bes-ff"></select>
+                  </label>
+                </div>
+                <div class="filters">
+                  <fieldset>
+                    <legend>Alinhamento</legend>
+                    <div id="bes-align" class="align"></div>
+                    <div id="bes-align-extra" class="align extra"></div>
+                  </fieldset>
+                  <details>
+                    <summary>Mais filtros</summary>
+                    <div class="grid two">
+                      <label>Tipo de criatura
+                        <select id="bes-fk"></select>
+                      </label>
+                      <label>Tamanho
+                        <select id="bes-fs"></select>
+                      </label>
+                      <label>ND mínimo
+                        <select id="bes-fmin"></select>
+                      </label>
+                      <label>ND máximo
+                        <select id="bes-fmax"></select>
+                      </label>
+                    </div>
+                  </details>
+                </div>
+                <div class="row between">
+                  <b id="bes-count" aria-live="polite">Carregando o bestiário…</b>
+                  <span>
+                    <button type="button" id="bes-reset">Limpar filtros</button>
+                    <button type="button" id="bes-all">Copiar todas</button>
+                  </span>
+                </div>
+                <ul id="bes-lib" class="lib"></ul>
+                <textarea id="bes-bulk" aria-label="Fichas de Daggerheart filtradas" hidden></textarea>
+                <p class="note">Monstros do SRD 5.1. Os ambientes são uma sugestão deste app, não a lista oficial dos livros.</p>
+              </div>
+              <div id="bes-pane-paste" role="tabpanel" aria-labelledby="bes-tab-paste" hidden>
+                <textarea id="bes-src" aria-label="Texto da ficha" spellcheck="false"></textarea>
+                <div class="row">
+                  <button type="button" class="main" id="bes-go">Converter ficha</button>
+                  <button type="button" id="bes-clear">Limpar</button>
+                </div>
+                <p class="note">A carta atualiza sozinha: cole uma ficha por vez, em português ou inglês. O texto inicial é um exemplo inventado.</p>
+              </div>
+            </section>
+          </div>
+          <div class="folha" id="sec-carta">
+            <div id="bes-result">
+              <section aria-label="Carta de Daggerheart">
+                <h2>Ajuste a carta</h2>
+                <div class="grid three">
+                  <label>Função
+                    <select id="bes-type"></select>
+                  </label>
+                  <label>Tier
+                    <select id="bes-tier"></select>
+                  </label>
+                  <label>Nível do grupo
+                    <input id="bes-level" type="number" min="1" max="10" value="2">
+                  </label>
+                </div>
+                <div class="note" id="bes-why" aria-live="polite"></div>
+                <details>
+                  <summary>Corrigir valores lidos da ficha</summary>
+                  <div class="grid three">
+                    <label>Nome
+                      <input type="text" id="bes-name">
+                    </label>
+                    <label>ND (CR)
+                      <input type="text" id="bes-cr">
+                    </label>
+                    <label>CA
+                      <input id="bes-ac" type="number">
+                    </label>
+                    <label>PV
+                      <input id="bes-hp" type="number">
+                    </label>
+                    <label>Bônus de ataque
+                      <input id="bes-atk" type="number">
+                    </label>
+                    <label>Dano por rodada
+                      <input id="bes-dpr" type="number">
+                    </label>
+                  </div>
+                </details>
+              </section>
+              <div class="row">
+                <button type="button" class="main" id="bes-add">Adicionar à luta</button>
+                <button type="button" id="bes-copy">Copiar carta</button>
+                <button type="button" id="bes-png">Baixar imagem</button>
+                <span class="note" id="bes-msg" style="margin:0"></span>
+              </div>
+              <section id="bes-card" aria-live="polite"></section>
+              <p class="note">Clique no nome ou no texto de uma habilidade para editar.</p>
+              <p class="note" id="bes-left"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="area" id="a-criar" hidden>
+        <header class="cabeca">
+          <h1>Criar inimigos</h1>
+          <p>Invente adversários que não existem no bestiário, feitos para o local da cena.</p>
+        </header>
+        <div class="duas">
+          <div class="peca forma">
+            <form id="ini-form" class="panel field" novalidate>
+              <h2>Peça os inimigos</h2>
+              <fieldset>
+                <legend>Usar o ambiente</legend>
+                <select id="ini-envSel" aria-label="Ambiente salvo">
+                  <option value="">O local atual</option>
+                </select>
+                <p class="hint" id="ini-envHint">Ao escolher, o terreno, o tier e a descrição do ambiente vão para o pedido.</p>
+              </fieldset>
+              <div class="grid">
+                <label>Terreno
+                  <select id="ini-terreno"></select>
+                </label>
+                <label>Tier
+                  <select id="ini-tier">
+                    <option value="1">Tier 1</option>
+                    <option value="2">Tier 2</option>
+                    <option value="3">Tier 3</option>
+                    <option value="4">Tier 4</option>
+                  </select>
+                </label>
+                <label>Quantidade
+                  <input id="ini-qtd" type="number" min="1" max="6" value="3">
+                </label>
+                <label>Função
+                  <select id="ini-role"></select>
+                </label>
+              </div>
+              <label for="ini-desc">Ambiente e ideias para os inimigos
+                <textarea id="ini-desc" maxlength="2500" placeholder="Ex.: guardiões de uma biblioteca submersa, que usam a maré e os livros como arma"></textarea>
+              </label>
+              <details id="ini-ia">
+                <summary>Gerar com o Gemini (opcional)</summary>
+                <div class="field" style="margin-top:12px">
+                  <label for="ini-gkey">Sua chave de API
+                    <input id="ini-gkey" type="password" autocomplete="new-password" placeholder="Criada no Google AI Studio">
+                  </label>
+                  <label for="ini-gmodel">Modelo
+                    <input id="ini-gmodel" type="text" placeholder="gemini-3.8-flash">
+                  </label>
+                  <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-weight:500">
+                    <input type="checkbox" id="ini-gkeep"> Lembrar a chave neste navegador
+                  </label>
+                  <p class="hint" style="margin:0">É a mesma chave usada em Local. Ela vai direto do seu navegador para o Google. Sem chave, use o modo de copiar e colar abaixo.</p>
+                </div>
+              </details>
+              <div>
+                <button class="main" id="ini-go" type="submit" style="width:100%">Gerar inimigos</button>
+                <button type="button" id="ini-stop" hidden style="width:100%;margin-top:8px">Parar</button>
+              </div>
+              <p id="ini-status" role="status" class="note" style="margin:0"></p>
+              <div id="ini-manual" hidden class="field">
+                <label for="ini-resp">Resposta da IA
+                  <textarea id="ini-resp" placeholder="Depois de copiar o pedido, cole aqui a resposta que a IA devolver"></textarea>
+                </label>
+                <button type="button" id="ini-mount">2. Montar cartas</button>
+              </div>
+            </form>
+          </div>
+          <div class="folha">
+            <section class="panel" id="ini-out" aria-live="polite">
+              <h2>Inimigos gerados</h2>
+              <p class="hint" id="ini-empty">Os inimigos aparecem aqui. Você pode corrigir nomes e textos antes de salvar.</p>
+              <div id="ini-cards"></div>
+              <div class="actions" id="ini-todos" hidden>
+                <button class="main" id="ini-saveAll" type="button">Salvar todos</button>
+                <a href="#guardados" class="btnlink">Ver monstros salvos</a>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="area" id="a-luta" hidden>
+        <header class="cabeca">
+          <h1>Montar luta</h1>
+          <p>Para uma luta que você já planejou: junte os monstros, diga quantos são e veja se ela é justa para o grupo.</p>
+        </header>
+        <div class="peca">
+          <section id="bes-encontro">
+            <div class="regras">
+              <div class="grid" style="margin:0;max-width:140px">
+                <label>Personagens
+                  <input id="bes-pcs" type="number" min="1" max="8" value="4">
+                </label>
+              </div>
+              <div class="checks">
+                <label><input type="checkbox" id="bes-easy">Luta mais fácil ou curta (−1)</label>
+                <label><input type="checkbox" id="bes-hard">Mais perigosa ou longa (+2)</label>
+                <label><input type="checkbox" id="bes-plus">+1d4 no dano de todos (−2)</label>
+              </div>
+              <a class="btnlink" href="#bestiario">Buscar no bestiário</a>
+            </div>
+            <div class="quadro">
+              <div class="bar"><i id="bes-fill"></i></div>
+              <div id="bes-total"></div>
+              <div id="bes-enc" class="mao"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="area" id="a-encontros" hidden>
+        <header class="cabeca">
+          <h1>Encontros aleatórios</h1>
+          <p>Para quando o grupo viaja e você não planejou nada: role o dado e veja o que aparece no caminho.</p>
+        </header>
+        <div class="duas">
+          <div class="peca forma">
+            <form id="enc-form" class="panel field" onsubmit="return false">
+              <h2>Monte a tabela</h2>
+              <fieldset>
+                <legend>Usar o ambiente</legend>
+                <select id="enc-envSel" aria-label="Ambiente salvo">
+                  <option value="">O local atual</option>
+                </select>
+                <p class="hint" id="enc-envHint">Ao escolher, o terreno e o tier mudam para os do ambiente, e os adversários e perigos dele entram na tabela.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Terreno</legend>
+                <div class="pills" id="enc-terrenos" role="radiogroup" aria-label="Terreno"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Tier</legend>
+                <div class="seg" id="enc-tiers"></div>
+                <p class="hint" id="enc-tierHint"></p>
+              </fieldset>
+              <fieldset>
+                <legend>O que a tabela traz</legend>
+                <div class="seg" id="enc-evts"></div>
+                <p class="hint" id="enc-evtHint"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Quantidade de inimigos por encontro</legend>
+                <div class="grid two" style="margin:0">
+                  <label for="enc-nmin">De
+                    <input id="enc-nmin" type="number" min="1" max="12" value="2">
+                  </label>
+                  <label for="enc-nmax">Até
+                    <input id="enc-nmax" type="number" min="1" max="12" value="4">
+                  </label>
+                </div>
+                <p class="hint">Use o mesmo número nos dois campos para uma quantidade fixa.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Tipos de monstro</legend>
+                <div class="seg" id="enc-kinds"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Dado da tabela</legend>
+                <div class="seg" id="enc-dice"></div>
+              </fieldset>
+              <label for="enc-pcs">Personagens do grupo
+                <input id="enc-pcs" type="number" min="1" max="8" value="4">
+              </label>
+              <p class="hint" style="margin:-8px 0 0">Só serve para comparar os pontos de batalha de cada encontro.</p>
+            </form>
+          </div>
+          <div class="folha peca papel">
+            <section aria-live="polite">
+              <h2 id="enc-title"></h2>
+              <div class="dice">
+                <button class="main" id="enc-roll" type="button"></button>
+                <button id="enc-again" type="button">Gerar tabela nova</button>
+                <button id="enc-copy" type="button">Copiar</button>
+                <button id="enc-png" type="button">Baixar imagem</button>
+              </div>
+              <p class="note" id="enc-poolNote"></p>
+              <div id="enc-rolled" hidden class="rolled" style="margin-top:16px"></div>
+              <div style="overflow-x:auto;margin-top:12px">
+                <table class="enctable" id="enc-table"></table>
+              </div>
+              <div class="legend">
+                <span>Pontos de batalha: Lacaio 1 por grupo do tamanho do seu grupo; Padrão, Furtivo e À Distância 2; Líder 3; Brutamontes 4; Solo 5.</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="area" id="a-guardados" hidden>
+        <header class="cabeca">
+          <h1>Guardados</h1>
+          <p>O que você salvou. Abrir um item leva você de volta à parte em que ele foi feito.</p>
+        </header>
+        <div class="trio" id="guardados">
+          <section aria-label="Ambientes salvos">
+            <h2>Ambientes salvos</h2>
+            <p class="note" id="amb-savedNote" style="margin-top:-6px"></p>
+            <div id="amb-list"></div>
+          </section>
+          <section class="panel" aria-label="Mapas salvos">
+            <h2>Mapas salvos</h2>
+            <p class="note" id="map-savedNote" style="margin-top:-6px"></p>
+            <div id="map-salvos"></div>
+          </section>
+        </div>
+      </section>
+
+      <footer>
+        <p>Gravuras de Gustave Doré, em domínio público, via Wikimedia Commons.</p>
+        <p>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</p>
+      </footer>
+    </main>
+  </div>
+  <script src="config.js?v=4"></script>
+  <script src="srd.js?v=5"></script>
+  <script src="dh.js?v=5"></script>
+  <script src="ficha.js?v=5"></script>
+  <script src="condicoes.js?v=3"></script>
+  <script src="comum.js?v=5"></script>
+  <script src="conta.js?v=8"></script>
+  <script src="imagem.js?v=5"></script>
+  <script src="partes/mesa.js?v=1"></script>
+  <script>Mesa.iniciar();</script>
+</body>
+</html>
