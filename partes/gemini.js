@@ -96,10 +96,12 @@ const Gemini = (() => {
       detalhes.open = true;
     }
     const { chave, modelo, lembrar } = campos(parte);
-    for (const campo of [chave, modelo, lembrar]) {
+    // Texto muda em "input"; a caixa de marcar, em "change". Ouvir os dois
+    // nos três campos rodaria tudo em dobro.
+    for (const campo of [chave, modelo]) {
       campo.addEventListener("input", () => aoMexer(parte));
-      campo.addEventListener("change", () => aoMexer(parte));
     }
+    lembrar.addEventListener("change", () => aoMexer(parte));
     aoMudar();
   }
 
