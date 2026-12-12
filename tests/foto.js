@@ -193,6 +193,14 @@ async function tabelaDeEncontros() {
   return fotoBoa(r, tabela, 700, 960);
 }
 
+// A barra de rolagem cobria os pontos de batalha.
+async function tabelaSemBarra() {
+  const tabela = porId("enc-table").closest(".peca");
+  const fixada = await folhaFixada(tabela);
+  const rola = (e) => /auto|scroll/.test(e.style?.overflow);
+  return !todos("*", fixada).some(rola);
+}
+
 async function inimigoCriado() {
   montarInimigo();
   const botaoDaCarta = botao("ini-cards", "Baixar imagem");
@@ -229,6 +237,53 @@ async function localSemMexerNaTela() {
   return bom || [certo, antes, marcadas()];
 }
 
+// O que a foto vai desenhar, com os estilos já escritos.
+async function folhaFixada(folha) {
+  const original = XMLSerializer.prototype.serializeToString;
+  let texto = "";
+  XMLSerializer.prototype.serializeToString = function (no) {
+    texto = original.call(this, no);
+    return texto;
+  };
+  try {
+    await Foto.pintar(folha, 760, 1100);
+  } finally {
+    XMLSerializer.prototype.serializeToString = original;
+  }
+  return new DOMParser().parseFromString(texto, "application/xhtml+xml");
+}
+
+// A imagem é desenhada em outra escala: o que cabe em uma linha não pode
+// quebrar ("Basilisc/o"), e o título de várias linhas não pode vazar.
+async function textosInteiros() {
+  abrirParte("local");
+  const folha = porId("amb-sheet");
+  for (const nome of ["Bulette", "Goblin", "Hobgoblin"]) {
+    const campo = um(".addwrap input", folha);
+    campo.value = nome;
+    const tecla = { key: "Enter", bubbles: true };
+    campo.dispatchEvent(new KeyboardEvent("keydown", tecla));
+    await espera(50);
+  }
+  const titulo = um("h2", folha);
+  const antes = titulo.textContent;
+  titulo.textContent = "Biblioteca Submersa das Lanternas Mortas do Abismo";
+  const fixada = await folhaFixada(folha);
+  titulo.textContent = antes;
+  const inteiro = (e) => e.style.whiteSpace === "nowrap";
+  const comTexto = (texto) =>
+    todos("*", fixada).filter(
+      (e) => !e.children.length && e.textContent.trim() === texto,
+    );
+  const nomes = ["Bulette", "Goblin", "Hobgoblin", "T2"];
+  const quebram = nomes.filter((nome) => {
+    const achados = comTexto(nome);
+    return !achados.length || !achados.every(inteiro);
+  });
+  const tituloQuebra = !inteiro(um("h2", fixada));
+  return (!quebram.length && tituloQuebra) || [quebram, tituloQuebra];
+}
+
 async function fichaDoLink() {
   abrirParte("bestiario");
   porId("bes-add").click();
@@ -262,9 +317,11 @@ setInterval(() => {}, 50);
   await T("carta: 1344 px, um arquivo só, sem sobra", cartaCom1344);
   await T("nome com & < > e caractere de controle", caracteresEspeciais);
   await T("tabela de encontros", tabelaDeEncontros);
+  await T("tabela de encontros sem barra de rolagem", tabelaSemBarra);
   await T("inimigo criado", inimigoCriado);
   await T("local montado", montarLocal);
   await T("local: foto e escolhas da tela intactas", localSemMexerNaTela);
+  await T("local: nenhum nome quebrado na imagem", textosInteiros);
   await T("ficha aberta pelo link", fichaDoLink);
   fim();
 })();

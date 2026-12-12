@@ -5,6 +5,8 @@ const Foto = (() => {
   const XML_INVALIDO =
     /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
   const GRAVURA = /[\w.+-]+:\/\/[^\s"'()&]*\/arte\/[\w-]+\.webp/g;
+  // Numa imagem nada rola: a barra só cobriria o texto.
+  const ROLAGEM = /(overflow-[a-z]+):(?:auto|scroll);/g;
   // Propriedades que não fazem sentido dentro de uma imagem parada.
   const PULAR = new RegExp(
     "^(animation|transition|-webkit-(locale|user-modify)|inline-size|" +
@@ -152,7 +154,7 @@ const Foto = (() => {
         texto += `${nome}:${valor};`;
       }
     }
-    return texto;
+    return texto.replace(ROLAGEM, "$1:visible;");
   }
 
   function temConteudo(elemento, pseudo) {
@@ -173,15 +175,71 @@ const Foto = (() => {
     return regras;
   }
 
+  // O bloco que decide onde quebra a linha de um texto.
+  function blocoDoTexto(elemento) {
+    let bloco = elemento;
+    while (getComputedStyle(bloco).display === "inline") {
+      bloco = bloco.parentElement;
+    }
+    return bloco;
+  }
+
+  function blocosComTexto(raiz) {
+    const blocos = new Set();
+    const nos = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    while (nos.nextNode()) {
+      if (nos.currentNode.data.trim()) {
+        blocos.add(blocoDoTexto(nos.currentNode.parentElement));
+      }
+    }
+    return [...blocos];
+  }
+
+  // Com entrelinha justa, as caixas de duas linhas se encostam. Por isso vale
+  // o centro: na mesma linha, ele cai dentro da caixa mais alta.
+  function temUmaLinha(bloco) {
+    const trecho = document.createRange();
+    trecho.selectNodeContents(bloco);
+    const partes = [...trecho.getClientRects()].filter((r) => r.width);
+    const maior = (a, b) => (b.height > a.height ? b : a);
+    const alta = partes.reduce(maior, partes[0]);
+    const centro = (r) => r.top + r.height / 2;
+    return partes.every(
+      (r) => Math.abs(centro(r) - centro(alta)) < alta.height / 2,
+    );
+  }
+
+  // A imagem é desenhada em outra escala, e nela o texto pode ficar uma
+  // fração de pixel mais largo que a caixa medida aqui. O que coube em uma
+  // linha não quebra; o que já tinha várias ganha 1 px de folga.
+  function estilosDeLinha(raiz) {
+    const estilos = new Map();
+    for (const bloco of blocosComTexto(raiz)) {
+      const { width, marginRight } = getComputedStyle(bloco);
+      const folga =
+        `width:${parseFloat(width) + 1}px;` +
+        `margin-right:${parseFloat(marginRight) - 1}px;`;
+      if (temUmaLinha(bloco)) {
+        // Cada elemento leva o próprio estilo, então os de dentro também.
+        const juntos = [bloco, ...bloco.querySelectorAll("*")];
+        juntos.forEach((e) => estilos.set(e, "white-space:nowrap;"));
+      } else {
+        estilos.set(bloco, folga);
+      }
+    }
+    return estilos;
+  }
+
   // Dentro da imagem não existe folha de estilo: tudo vai escrito.
   function fixarEstilos(raiz) {
+    const linhas = estilosDeLinha(raiz);
     const regras = [];
     const elementos = [...raiz.querySelectorAll("*"), raiz];
     const feitos = elementos
       .filter((e) => !e.ownerSVGElement)
       .map((e) => {
         regras.push(...regrasDosPseudos(e, regras.length + 1));
-        return [e, estiloEscrito(e)];
+        return [e, estiloEscrito(e) + (linhas.get(e) || "")];
       });
     for (const [elemento, estilo] of feitos) {
       elemento.setAttribute("style", estilo);
