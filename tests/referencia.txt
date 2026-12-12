@@ -1,0 +1,9 @@
+ok   fichas c68239e6a9b595a9fbae53f509d92fd8533985a5a85222a6637b52f4afafae18
+ok   mapa masmorra abc123: sala pequena · entrada · 3 portas (1 secreta) | sala média · 1 porta (1 secreta) | salão · 3 portas (1 secreta) · colunas | sala média · 3 portas | sala pequena · 2 portas | sala média · 2 portas (1 secreta) | sala grande · 3 portas | sala média · 2 portas · escada | sala média · 2 portas | sala média · 1 porta · escada | sala pequena · 2 portas | sala média · 1 porta
+ok   mapa masmorra forja7: sala grande · entrada · 2 portas | sala média · 4 portas | sala média · 2 portas | sala média · 1 porta | sala média · 3 portas | sala pequena · 2 portas | sala média · 2 portas · escada | sala grande · 1 porta | sala pequena · 3 portas (1 secreta) · escada | sala pequena · 1 porta
+ok   mapa masmorra zz9: sala pequena · entrada · 2 portas | sala média · 4 portas | sala média · 2 portas | sala média · 2 portas (1 secreta) · escada | sala média · 2 portas · escada | sala média · 2 portas (1 secreta) | sala pequena · 4 portas (2 secretas) | sala média · 2 portas | sala pequena · 2 portas | sala média · 2 portas | sala média · 2 portas (1 secreta) | sala média · 1 porta
+ok   mapa caverna abc123: área média · entrada | área média | área grande | área média | área média | área pequena | área média | área média | área média | área pequena
+ok   mapa caverna forja7: área pequena · entrada | área média | área média | área média | área média | área pequena | área média | área pequena | área pequena | área pequena
+ok   mapa caverna zz9: área pequena · entrada | área pequena | área média | área média | área média | área pequena | área média | área pequena | área média | área média
+erros: nenhum
+fim
