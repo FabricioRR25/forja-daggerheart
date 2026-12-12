@@ -16,8 +16,9 @@
 #   - o conteúdo de template literals com várias linhas não é verificado
 #     (nem a linha que o fecha);
 #   - linha de JS acima de 80 colunas passa se a coluna 81 cai dentro de
-#     um texto entre aspas, um regex ou um endereço http(s), que não
-#     pode ser quebrado;
+#     um texto entre aspas, um regex, um template ou um endereço http(s)
+#     que, sozinho numa linha com a indentação desta mais um nível,
+#     ainda passaria de 80 colunas;
 #   - linhas de continuação de comentário de bloco ( * texto) podem ter
 #     um espaço a mais na indentação, e não entram na regra de subida.
 #
@@ -169,9 +170,11 @@ sub le_linha {
 }
 
 sub cai_em_texto {
-    my ($textos, $pos) = @_;
+    my ($textos, $pos, $indent) = @_;
     for my $t (@$textos) {
-        return 1 if $pos >= $t->[0] && $pos <= $t->[1];
+        next if $pos < $t->[0] || $pos > $t->[1];
+        my $largura = $t->[1] - $t->[0] + 1;
+        return 1 if $indent + 2 + $largura > $max_js;
     }
     return 0;
 }
@@ -242,7 +245,7 @@ sub confere {
             $anterior = $indent;
         }
         if ($ext ne "css" && $js && length($linha) > $max_js) {
-            if (!cai_em_texto($textos, $max_js)) {
+            if (!cai_em_texto($textos, $max_js, $indent)) {
                 my $colunas = length $linha;
                 avisa($arquivo, $n, "linha com $colunas colunas (máx. $max_js)");
             }

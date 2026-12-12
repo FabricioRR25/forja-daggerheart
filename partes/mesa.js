@@ -78,7 +78,8 @@ const Mesa = (() => {
     [/zumbi|esquelet|espect|fantasm|vampir|morto|necro/, "undead"],
     [/lodo|gosma|limo|cubo/, "ooze"],
     [/dragao|draco|serpe/, "dragon"],
-    [/lobo|urso|rato|aguia|escorp|cobra|aranha|fera|tubarao|javali|besta/, "beast"],
+    [/lobo|urso|rato|aguia|escorp|cobra|aranha/, "beast"],
+    [/fera|tubarao|javali|besta/, "beast"],
     [/arvore|driade|planta|muda|raiz|espinh|fungo/, "plant"],
     [/demon|diab|infern/, "fiend"],
     [/elemental|faisca|tempest|chama/, "elemental"],
@@ -134,7 +135,8 @@ const Mesa = (() => {
     selo.className = "emblema";
     selo.setAttribute("aria-hidden", "true");
     const desenho = EMBLEMAS[funcao] || EMBLEMAS.standard;
-    selo.innerHTML = `<svg viewBox="0 0 64 64" fill="currentColor">${desenho}</svg>`;
+    const aberto = `<svg viewBox="0 0 64 64" fill="currentColor">`;
+    selo.innerHTML = `${aberto}${desenho}</svg>`;
     return selo;
   }
 
@@ -225,7 +227,11 @@ const Mesa = (() => {
     ["Cena", [["local", "Local"], ["mapa", "Mapa"]]],
     [
       "Inimigos",
-      [["bestiario", "Bestiário"], ["criar", "Criar inimigos"], ["luta", "Montar luta"]],
+      [
+        ["bestiario", "Bestiário"],
+        ["criar", "Criar inimigos"],
+        ["luta", "Montar luta"],
+      ],
     ],
     ["Viagem", [["encontros", "Encontros aleatórios"]]],
     ["", [["guardados", "Guardados"]]],
