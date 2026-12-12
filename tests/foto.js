@@ -17,7 +17,17 @@ URL.createObjectURL = (blob) => {
   return criarUrl(blob);
 };
 
+// Cada falha é false, "erro" (rejeita) ou "pendente" (nunca responde).
 const falhas = { arte: false, fontes: false };
+// No Chrome sem janela o relógio virtual pula para o próximo
+// temporizador sempre que a página espera a rede de verdade. Por isso os
+// limites são enormes, e só os testes de "nunca responde" os encurtam.
+const LIMITES = { foto: 600000, fontes: 600000 };
+Object.assign(Foto.limites, LIMITES);
+const encurtar = (foto, fontes) => {
+  Object.assign(Foto.limites, { foto, fontes });
+};
+const restaurar = () => Object.assign(Foto.limites, LIMITES);
 const fetchOriginal = window.fetch.bind(window);
 
 // As fontes do Google viram um arquivo mínimo: o teste não depende da rede.
@@ -32,7 +42,11 @@ window.fetch = (url, opcoes) => {
   const texto = String(url);
   const arte = /\/arte\/[^/]+\.webp/.test(texto);
   const fonte = /fonts\.g(oogleapis|static)/.test(texto);
-  if ((arte && falhas.arte) || (fonte && falhas.fontes)) {
+  const falha = (arte && falhas.arte) || (fonte && falhas.fontes);
+  if (falha === "pendente") {
+    return new Promise(() => {});
+  }
+  if (falha) {
     return Promise.reject(new TypeError("falha de teste"));
   }
   return fonte ? fontePequena(texto) : fetchOriginal(url, opcoes);
@@ -109,7 +123,7 @@ function montarInimigo() {
 }
 
 async function semGravura() {
-  falhas.arte = true;
+  falhas.arte = "erro";
   const r = await baixarDe(baixarCarta);
   falhas.arte = false;
   const certo = r && r.simples && r.largura === 1080 && /\.png$/.test(r.nome);
@@ -117,13 +131,41 @@ async function semGravura() {
 }
 
 async function semFontesDoGoogle() {
-  falhas.fontes = true;
+  falhas.fontes = "erro";
   const r = await baixarDe(baixarCarta);
   falhas.fontes = false;
   return (r && !r.simples && r.largura === 1344) || r || "sem arquivo";
 }
 
 // Dois cliques seguidos no mesmo botão fazem uma foto só.
+// A gravura nunca responde: vale a versão simples; depois, com a rede
+// de volta, a próxima tentativa sai fiel.
+async function gravuraPendente() {
+  falhas.arte = "pendente";
+  encurtar(3000, 3000);
+  const simples = await baixarDe(baixarCarta);
+  falhas.arte = false;
+  restaurar();
+  const certo = simples && simples.simples && simples.largura === 1080;
+  if (!certo || semResto() !== true) {
+    return JSON.stringify(simples) || "sem arquivo";
+  }
+  const fiel = await baixarDe(baixarCarta);
+  const bom = fiel && !fiel.simples && fiel.largura === 1344;
+  return (bom && semResto()) || JSON.stringify(fiel);
+}
+
+// O CSS das fontes do Google nunca responde: a foto sai fiel mesmo assim.
+async function fontesPendentes() {
+  falhas.fontes = "pendente";
+  encurtar(600000, 1500);
+  const r = await baixarDe(baixarCarta);
+  falhas.fontes = false;
+  restaurar();
+  const bom = r && !r.simples && r.largura === 1344;
+  return (bom && semResto()) || JSON.stringify(r) || "sem arquivo";
+}
+
 async function cartaCom1344() {
   const antes = baixados.length;
   const r = await baixarDe(() => {
@@ -214,7 +256,9 @@ setInterval(() => {}, 50);
   await espera(1500);
   await T("carta escolhida", escolherMonstro);
   await T("sem a gravura, baixa a versão simples e avisa", semGravura);
+  await T("gravura que não responde: simples, e depois fiel", gravuraPendente);
   await T("sem as fontes do Google, a foto sai", semFontesDoGoogle);
+  await T("fontes que não respondem: a foto sai", fontesPendentes);
   await T("carta: 1344 px, um arquivo só, sem sobra", cartaCom1344);
   await T("nome com & < > e caractere de controle", caracteresEspeciais);
   await T("tabela de encontros", tabelaDeEncontros);

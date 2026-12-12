@@ -3,7 +3,7 @@
 
 const Foto = (() => {
   const XML_INVALIDO =
-    /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
+    /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
   const GRAVURA = /[\w.+-]+:\/\/[^\s"'()&]*\/arte\/[\w-]+\.webp/g;
   // Propriedades que não fazem sentido dentro de uma imagem parada.
   const PULAR = new RegExp(
@@ -18,8 +18,20 @@ const Foto = (() => {
   const ESCALA_MAX = 2;
   const ALTURA_MAX = 8000;
   const cache = new Map();
+  const fotosEmCurso = new WeakSet();
+  // Em ms. Os testes encurtam: as fotos de verdade ficam muito abaixo.
+  const limites = { foto: 15000, fontes: 6000 };
 
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+  function comLimite(promessa, ms, motivo) {
+    return new Promise((ok, falhou) => {
+      const timer = setTimeout(() => {
+        falhou(new Error("tempo esgotado: " + motivo));
+      }, ms);
+      promessa.then(ok, falhou).finally(() => clearTimeout(timer));
+    });
+  }
 
   function lerComoDados(blob) {
     return new Promise((ok, falhou) => {
@@ -30,33 +42,39 @@ const Foto = (() => {
     });
   }
 
-  // Cada endereço é buscado uma vez; uma falha não fica guardada.
-  function guardar(chave, buscar) {
+  // Cada endereço é buscado uma vez. Falha ou demora demais: sai do cache.
+  function guardar(chave, buscar, ms) {
     if (!cache.has(chave)) {
-      const promessa = buscar();
+      const promessa = comLimite(buscar(), ms, chave);
       cache.set(chave, promessa);
-      promessa.catch(() => cache.delete(chave));
+      promessa.catch(() => {
+        if (cache.get(chave) === promessa) {
+          cache.delete(chave);
+        }
+      });
     }
     return cache.get(chave);
   }
 
-  function buscarComoDados(url) {
-    return guardar(url, async () => {
+  function buscarComoDados(url, ms = limites.foto) {
+    const buscar = async () => {
       const resposta = await fetch(url);
       if (!resposta.ok) {
         throw new Error("sem " + url);
       }
       return lerComoDados(await resposta.blob());
-    });
+    };
+    return guardar(url, buscar, ms);
   }
 
   /* ===== fontes: só os trechos que têm as letras usadas ===== */
 
   function cssDasFontes() {
-    return guardar("fontes", async () => {
+    const buscar = async () => {
       const link = document.querySelector('link[href*="fonts.googleapis"]');
       return link ? (await fetch(link.href)).text() : "";
-    });
+    };
+    return guardar("fontes", buscar, limites.fontes);
   }
 
   function faixaTemLetra(faixa, codigos) {
@@ -75,7 +93,8 @@ const Foto = (() => {
 
   async function blocoComDados(bloco) {
     const url = /url\(([^)]+)\)/.exec(bloco)[1].replace(/["']/g, "");
-    return bloco.replace(url, await buscarComoDados(url));
+    const dados = await buscarComoDados(url, limites.fontes);
+    return bloco.replace(url, dados);
   }
 
   async function fontesEmbutidas(texto) {
@@ -176,7 +195,7 @@ const Foto = (() => {
 
   // A cópia fica fora da tela, dentro do mesmo diálogo quando a ficha está
   // num, para que as regras que dependem do diálogo ainda valham.
-  function montarFora(el, largura) {
+  function montarFora(el, largura, sessao) {
     const fora = document.createElement("div");
     const fundo = document.createElement("div");
     const folha = document.createElement("div");
@@ -191,6 +210,7 @@ const Foto = (() => {
     folha.append(copia);
     fundo.append(folha);
     fora.append(fundo);
+    sessao.fora = fora;
     (el.closest("dialog") || document.body).append(fora);
     return { fora, fundo };
   }
@@ -207,7 +227,8 @@ const Foto = (() => {
   async function estiloComFontes(fundo, regras) {
     const texto = fundo.textContent + "0123456789";
     // Sem as fontes do Google a foto sai com as de reserva.
-    const fontes = await fontesEmbutidas(texto).catch(() => "");
+    const pedido = comLimite(fontesEmbutidas(texto), limites.fontes, "fontes");
+    const fontes = await pedido.catch(() => "");
     const estilo = document.createElement("style");
     estilo.textContent = fontes + regras;
     return estilo;
@@ -215,7 +236,7 @@ const Foto = (() => {
 
   async function comGravuras(texto) {
     const urls = [...new Set(texto.match(GRAVURA))];
-    const dados = await Promise.all(urls.map(buscarComoDados));
+    const dados = await Promise.all(urls.map((url) => buscarComoDados(url)));
     let saida = texto;
     urls.forEach((url, i) => {
       saida = saida.split(url).join(dados[i]);
@@ -251,19 +272,29 @@ const Foto = (() => {
     return canvas;
   }
 
-  async function pintar(el, min, max) {
+  // Uma tentativa que passou do limite não faz mais nada.
+  function seguir(sessao) {
+    if (sessao.encerrada) {
+      throw new Error("foto cancelada");
+    }
+  }
+
+  async function pintar(el, min, max, sessao = {}) {
     const largura = Math.round(Math.min(max, Math.max(min, el.offsetWidth)));
-    const { fora, fundo } = montarFora(el, largura);
+    const { fora, fundo } = montarFora(el, largura, sessao);
     let medidas;
     try {
       medidas = await medirEFixar(fundo);
     } finally {
       fora.remove();
     }
+    seguir(sessao);
     const { largura: w, altura: h, regras } = medidas;
     fundo.prepend(await estiloComFontes(fundo, regras));
+    seguir(sessao);
     const escala = Math.min(ESCALA_MAX, ALTURA_MAX / h);
     const svg = svgDe(await serializar(fundo), w, h, escala);
+    seguir(sessao);
     return desenharNoCanvas(svg, w, h, escala);
   }
 
@@ -282,41 +313,78 @@ const Foto = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
-  return { pintar, salvar };
+  function canvasEmPng(canvas) {
+    return new Promise((ok, falhou) => {
+      const aoTerminar = (b) => (b ? ok(b) : falhou(new Error("vazia")));
+      canvas.toBlob(aoTerminar, "image/png");
+    });
+  }
+
+  async function fotoEmPng(el, opcoes, sessao) {
+    const { min, max } = opcoes;
+    return canvasEmPng(await pintar(el, min, max, sessao));
+  }
+
+  // Devolve o PNG, ou null se a foto falhou ou passou do limite.
+  async function tentarFoto(el, opcoes) {
+    const sessao = {};
+    const feita = fotoEmPng(el, opcoes, sessao);
+    feita.catch(() => {});
+    try {
+      return await comLimite(feita, limites.foto, "foto");
+    } catch (erro) {
+      console.warn("foto", erro);
+      return null;
+    } finally {
+      sessao.encerrada = true;
+      sessao.fora?.remove();
+    }
+  }
+
+  async function baixarVersaoSimples(opcoes) {
+    const { nome, selo, blocos } = opcoes;
+    try {
+      const pronta = baixarSimples(nome, selo, blocos);
+      await comLimite(pronta, limites.foto, "versão simples");
+      Toast.aviso("Baixei uma versão simples.", "foto");
+    } catch (erro) {
+      console.warn("foto simples", erro);
+      Toast.erro("Não consegui baixar a imagem.", "foto");
+    }
+  }
+
+  async function baixarSePuder(el, opcoes) {
+    const png = await tentarFoto(el, opcoes);
+    if (!png) {
+      await baixarVersaoSimples(opcoes);
+      return;
+    }
+    salvar(png, opcoes.nome);
+    Toast.sucesso("Imagem baixada.", "foto");
+  }
+
+  // Enquanto uma foto do mesmo elemento está sendo feita, outro clique
+  // não faz nada.
+  async function baixar(el, opcoes) {
+    if (fotosEmCurso.has(el)) {
+      return;
+    }
+    fotosEmCurso.add(el);
+    Toast.mostrar("Preparando a imagem…", "carregando", "foto");
+    try {
+      await baixarSePuder(el, opcoes);
+    } catch (erro) {
+      console.warn("foto", erro);
+      Toast.erro("Não consegui baixar a imagem.", "foto");
+    } finally {
+      fotosEmCurso.delete(el);
+    }
+  }
+
+  return { pintar, salvar, baixar, limites };
 })();
 
-const fotosEmCurso = new WeakSet();
-
-function canvasEmPng(canvas) {
-  return new Promise((ok, falhou) => {
-    canvas.toBlob((b) => (b ? ok(b) : falhou(new Error("vazia"))), "image/png");
-  });
-}
-
-async function fotoOuSimples(el, opcoes) {
-  const { min, max, nome, selo, blocos } = opcoes;
-  try {
-    const canvas = await Foto.pintar(el, min, max);
-    Foto.salvar(await canvasEmPng(canvas), nome);
-    Toast.sucesso("Imagem baixada.", "foto");
-  } catch (erro) {
-    console.warn("foto", erro);
-    await baixarSimples(nome, selo, blocos);
-    Toast.aviso("Baixei uma versão simples.", "foto");
-  }
-}
-
-// Baixa uma foto de `el`, entre `min` e `max` px de largura. Enquanto uma
-// foto do mesmo elemento está sendo feita, outro clique não faz nada.
-async function baixarPNG(el, opcoes) {
-  if (fotosEmCurso.has(el)) {
-    return;
-  }
-  fotosEmCurso.add(el);
-  Toast.mostrar("Preparando a imagem…", "carregando", "foto");
-  try {
-    await fotoOuSimples(el, opcoes);
-  } finally {
-    fotosEmCurso.delete(el);
-  }
+// Baixa uma foto de `el`, entre `min` e `max` px de largura.
+function baixarPNG(el, opcoes) {
+  return Foto.baixar(el, opcoes);
 }
