@@ -5,5 +5,11 @@ ok   mapa masmorra zz9: sala pequena · entrada · 2 portas | sala média · 4 p
 ok   mapa caverna abc123: área média · entrada | área média | área grande | área média | área média | área pequena | área média | área média | área média | área pequena
 ok   mapa caverna forja7: área pequena · entrada | área média | área média | área média | área média | área pequena | área média | área pequena | área pequena | área pequena
 ok   mapa caverna zz9: área pequena · entrada | área pequena | área média | área média | área média | área pequena | área média | área pequena | área média | área média
+ok   desenho masmorra abc123: ac8f5146e9536c0649cc90e2f1b0f4b0445c0055a3c6ffafb9f67e8c9b383ed8
+ok   desenho masmorra forja7: c436d29bbd23ec6ca976ca741a5d050124b97151d09fa64879be4012b4ae6de9
+ok   desenho masmorra zz9: 93f3f9a66565f732b65d5436997c879be7673248c884b2d62df44099683144cd
+ok   desenho caverna abc123: d7e2c1f468e06416e9f965674e984326482fe6745914418560899cef446931e8
+ok   desenho caverna forja7: b2818379bc376396cf93829355b98c18bce64b6cf07a7c26e7cd502d26736dcc
+ok   desenho caverna zz9: ecca085d765af0eb597a7ad42efdd4f5ebb59e220038377641bed45f4a4e5c6a
 erros: nenhum
 fim

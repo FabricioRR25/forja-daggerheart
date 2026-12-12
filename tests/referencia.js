@@ -59,12 +59,74 @@ async function itemMapa(tipo, semente) {
   await T(nome, corpo);
 }
 
+// O mapa é desenhado num canvas: não há marcação para comparar. Em vez
+// disso, grava toda chamada ao contexto 2D (métodos e propriedades, com os
+// argumentos) enquanto "Gerar mapa novo" roda. Qualquer sorteio fora de
+// ordem muda uma coordenada e, portanto, o resumo. Não depende de fontes.
+function gravarCanvas() {
+  const proto = CanvasRenderingContext2D.prototype;
+  const original = {};
+  const registro = [];
+  for (const nome of Object.getOwnPropertyNames(proto)) {
+    const d = Object.getOwnPropertyDescriptor(proto, nome);
+    original[nome] = d;
+    if (typeof d.value === "function" && nome !== "constructor") {
+      const funcao = d.value;
+      const novo = { ...d };
+      novo.value = function (...args) {
+        registro.push(nome + "(" + args.join(",") + ")");
+        return funcao.apply(this, args);
+      };
+      Object.defineProperty(proto, nome, novo);
+    } else if (d.set) {
+      const novo = { ...d };
+      novo.set = function (valor) {
+        registro.push(nome + "=" + valor);
+        d.set.call(this, valor);
+      };
+      Object.defineProperty(proto, nome, novo);
+    }
+  }
+  const parar = () => {
+    for (const nome of Object.keys(original)) {
+      Object.defineProperty(proto, nome, original[nome]);
+    }
+    return registro;
+  };
+  return parar;
+}
+
+async function itemDesenho(tipo, semente) {
+  let nome = "desenho " + tipo + " " + semente;
+  let corpo = () => true;
+  try {
+    mudar("map-tipo", tipo);
+    mudar("map-seed", semente);
+    const parar = gravarCanvas();
+    document.getElementById("map-gerar").click();
+    const registro = parar();
+    const cv = document.getElementById("map-cv");
+    registro.push("tamanho " + cv.width + "x" + cv.height);
+    nome += ": " + (await sha256(registro.join("\n")));
+  } catch (erro) {
+    corpo = () => {
+      throw erro;
+    };
+  }
+  await T(nome, corpo);
+}
+
 (async () => {
   await espera(1500);
   await itemFichas();
   for (const tipo of ["masmorra", "caverna"]) {
     for (const semente of ["abc123", "forja7", "zz9"]) {
       await itemMapa(tipo, semente);
+    }
+  }
+  for (const tipo of ["masmorra", "caverna"]) {
+    for (const semente of ["abc123", "forja7", "zz9"]) {
+      await itemDesenho(tipo, semente);
     }
   }
   fim();
