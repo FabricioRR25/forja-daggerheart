@@ -223,7 +223,7 @@ function abrir(m){
  png.onclick=()=>baixarPNG(r.name,rotulo(r),[...lines(r).map(t=>({texto:t})),{linha:1},...r.features.map(f=>({titulo:`${f.name} · ${f.kind}`,texto:f.text})),...(r.nota?[{texto:r.nota,italico:1,cor:'cinza'}]:[])]);
  close.onclick=()=>box.close();
  act.append(png);
- if(!m.dh){const a=mk('a','Editar no conversor');a.href=`index.html#m=${encodeURIComponent(m.en)}`;a.target='_blank';a.rel='noopener';act.append(a)}
+ if(!m.dh){const a=mk('a','Editar no conversor');a.href=`#m=${encodeURIComponent(m.en)}`;a.onclick=()=>box.close();act.append(a)}
  act.append(close);
  box.append(sheet,act);
  box.addEventListener('close',()=>box.remove());

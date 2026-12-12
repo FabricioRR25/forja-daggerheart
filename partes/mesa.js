@@ -39,6 +39,18 @@ compartilharListas();
 const Mesa = (() => {
   const porId = (id) => document.getElementById(id);
 
+  /* Cria um elemento com texto e classe, se houver. */
+  function criar(tag, texto, classe) {
+    const el = document.createElement(tag);
+    if (texto != null) {
+      el.textContent = texto;
+    }
+    if (classe) {
+      el.className = classe;
+    }
+    return el;
+  }
+
   /* ===== gravuras e emblemas das cartas ===== */
 
   const EMBLEMAS = {
@@ -405,6 +417,10 @@ const Mesa = (() => {
   function iniciar() {
     montarMenu();
     ligarMenu();
+    // Depois de todas as partes terem montado seus campos.
+    if (typeof Controles !== "undefined") {
+      Controles.iniciar();
+    }
     aoMudarEndereco();
     vigiarJanelas();
     for (const fonte of MENSAGENS) {
@@ -415,6 +431,7 @@ const Mesa = (() => {
   return {
     env: null,
     EMB: EMBLEMAS,
+    criar,
     emblema,
     vestir,
     mini,
