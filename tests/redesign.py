@@ -296,6 +296,7 @@ def testar_png(p):
     from PIL import Image
     falhas = []
     b, pg = abrir(p, "index", "dark", 1280)
+    pg.click(".menu:not(.menu-prefs) .menu-gatilho"); pg.wait_for_timeout(150)
     with pg.expect_download() as d: pg.click("#png")
     caminho = d.value.path(); img = Image.open(caminho).convert("RGB")
     if img.getpixel((2, 2)) != (220, 220, 210): falhas.append(f"png: canto {img.getpixel((2, 2))}, esperado papel (220,220,210)")
@@ -375,6 +376,27 @@ def testar_menu(p):
         b.close()
     return falhas
 
+def testar_menus_estaticos(p):
+    """Menus 3: Adversários e Encontros — Copiar/Baixar imagem dentro de 'Mais'; ação principal solta."""
+    falhas = []
+    for pagina, soltos, dentro in (("index", ["#add"], ["#copy", "#png"]), ("encontros", ["#roll", "#again"], ["#copy", "#png"])):
+        b, pg = abrir(p, pagina, "light", 1280)
+        if pg.locator(".menu:not(.menu-prefs)").count() != 1: falhas.append(f"{pagina}: deveria haver exatamente um menu 'Mais' ({pg.locator('.menu:not(.menu-prefs)').count()})")
+        for sel in soltos:
+            if not pg.locator(sel).is_visible() or pg.locator(f".menu-lista {sel}").count(): falhas.append(f"{pagina}: {sel} deveria ficar solto e visível")
+        for sel in dentro:
+            if pg.locator(f".menu-lista {sel}").count() != 1: falhas.append(f"{pagina}: {sel} não está dentro do menu"); continue
+            if pg.locator(sel).is_visible(): falhas.append(f"{pagina}: {sel} visível com o menu fechado")
+        if pagina == "index":
+            pg.select_option("#tier", "2"); pg.wait_for_timeout(200)
+        pg.click(".menu:not(.menu-prefs) .menu-gatilho"); pg.wait_for_timeout(150)
+        try:
+            with pg.expect_download(timeout=4000): pg.click(".menu-lista #png")
+        except Exception: falhas.append(f"{pagina}: Baixar imagem pelo menu não baixou")
+        if pg.locator(".menu:not(.menu-prefs) .menu-gatilho").get_attribute("aria-expanded") != "false": falhas.append(f"{pagina}: menu não fechou após escolher item")
+        b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -389,6 +411,8 @@ def main():
                     b.close()
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
+        for m in testar_menus_estaticos(p):
+            falhas += 1; print("FALHA:", m)
         for m in testar_menu(p):
             falhas += 1; print("FALHA:", m)
         for m in testar_nome_longo(p):

@@ -11,6 +11,7 @@
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html" aria-current="page">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html">Mapas</a></nav></div></header>
+<script src="ui.js?v=7"></script>
 <main>
 <header><div><h1>Forja de Adversários</h1><p>Escolha um monstro de D&amp;D, confira a carta de Daggerheart e monte o encontro.</p></div><a id="chip" class="chip" href="#encontro">Encontro</a></header>
 <div class="cols">
@@ -66,6 +67,7 @@
 </section>
 <section id="card" aria-live="polite"></section>
 <div class="row"><button type="button" class="main" id="add">Adicionar ao encontro</button><button type="button" id="copy">Copiar carta</button><button type="button" id="png">Baixar imagem</button><span class="note" id="msg" style="margin:0"></span></div>
+<script>Menu.mais(document.getElementById("add").parentElement,[document.getElementById("copy"),document.getElementById("png")])</script>
 <p class="note">Clique no nome ou no texto de uma habilidade para editar.</p>
 <p class="note" id="left"></p>
 </div>
@@ -84,7 +86,6 @@
 </section>
 <footer>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</footer>
 </main>
-<script src="ui.js?v=6"></script>
 <script src="srd.js?v=5"></script>
 <script src="ficha.js?v=5"></script>
 <script src="condicoes.js?v=3"></script>

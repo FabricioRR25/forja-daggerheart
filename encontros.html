@@ -11,6 +11,7 @@
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html" aria-current="page">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html">Mapas</a></nav></div></header>
+<script src="ui.js?v=7"></script>
 <main>
 <div class="pagehead"><div><h1>Encontros Aleatórios</h1><p>Escolha o terreno, ou carregue um ambiente salvo, e monte uma tabela de encontros com inimigos e eventos de estrada, cada um com uma descrição do que acontece. Pronta para rolar na mesa.</p></div></div>
 <div class="cols side">
@@ -33,6 +34,7 @@
 <section aria-live="polite">
 <h2 id="title"></h2>
 <div class="dice"><button class="main" id="roll" type="button"></button><button id="again" type="button">Gerar tabela nova</button><button id="copy" type="button">Copiar</button><button id="png" type="button">Baixar imagem</button></div>
+<script>Menu.mais(document.getElementById("roll").parentElement,[document.getElementById("copy"),document.getElementById("png")])</script>
 <p class="note" id="poolNote"></p>
 <div id="rolled" hidden class="rolled" style="margin-top:16px"></div>
 <div style="overflow-x:auto;margin-top:12px"><table class="enctable" id="table"></table></div>
@@ -42,7 +44,6 @@
 </div>
 <footer>Ferramenta não oficial, feita por fãs. Inclui mecânicas do Daggerheart System Reference Document 1.0, © Critical Role, LLC, sob a Darrington Press Community Gaming License. Os valores base são medianas das fichas oficiais do SRD 1.0, suavizadas onde há poucos exemplos. A conversão é uma adaptação própria: teste na mesa. Imunidades e resistências elementais viram habilidades temáticas, já que o Daggerheart só separa dano físico e mágico. This work includes material from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Dados estruturados: projeto 5e-database. Este app modifica o material: nomes de monstros traduzidos, ambientes acrescentados e fichas convertidas.</footer>
 </main>
-<script src="ui.js?v=6"></script>
 <script src="config.js?v=4"></script>
 <script src="imagem.js?v=5"></script>
 <script src="ficha.js?v=5"></script>
