@@ -560,12 +560,7 @@ Vômito Cáustico (Recarga 5-6). A matriarca cospe ácido em um cone de 9 m. Cad
     Mesa.ver($("result"));
   }
 
-  // O primeiro clique em Excluir só pede a confirmação.
-  async function excluir(item, botao, nota) {
-    if (botao.textContent === "Excluir") {
-      botao.textContent = "Confirmar";
-      return;
-    }
+  async function excluir(item, nota) {
     try {
       await item.remove();
     } catch {
@@ -573,41 +568,29 @@ Vômito Cáustico (Recarga 5-6). A matriarca cospe ácido em um cone de 9 m. Cad
     }
   }
 
-  function linhaSalva(item, nota) {
+  function linhaDoSalvo(item, nota) {
     const { card, sheet } = item.data;
-    const linha = criar("tr");
-    const descricao = criar("td");
-    const acoes = criar("td");
-    const abrir = criar("button", "Abrir");
-    const apagar = criar("button", "Excluir", "x");
-    abrir.type = apagar.type = "button";
-    descricao.append(
-      criar("b", card.name),
-      criar("div", `Tier ${card.tier} · ${TYPES[card.type][0]}`, "note"),
-    );
-    abrir.onclick = () => abrirSalvo({ card, sheet });
-    apagar.onclick = () => excluir(item, apagar, nota);
-    acoes.style.textAlign = "right";
-    acoes.append(abrir, " ", apagar);
-    linha.append(descricao, acoes);
-    return linha;
+    return Controles.linhaSalva({
+      nome: card.name,
+      detalhes: [`Tier ${card.tier}`, TYPES[card.type][0]],
+      abrir: () => abrirSalvo({ card, sheet }),
+      excluir: () => excluir(item, nota),
+    });
   }
 
-  function desenharSalvos(itens, estado, nota, tabela) {
+  function desenharSalvos(itens, estado, nota, lista) {
     nota.textContent = estado;
-    tabela.textContent = "";
+    lista.textContent = "";
     if (!itens.length) {
-      const vazio = criar("tr");
       const aviso =
         "Nenhum monstro salvo. Ajuste a carta e use “Salvar monstro”.";
-      vazio.append(criar("td", aviso));
-      tabela.append(vazio);
+      lista.append(criar("p", aviso, "hint"));
       return;
     }
     for (const item of itens) {
       const ficha = item.data && item.data.card;
       if (ficha && TYPES[ficha.type]) {
-        tabela.append(linhaSalva(item, nota));
+        lista.append(linhaDoSalvo(item, nota));
       }
     }
   }
@@ -628,11 +611,11 @@ Vômito Cáustico (Recarga 5-6). A matriarca cospe ácido em um cone de 9 m. Cad
   function montarSalvos() {
     const secao = criar("section");
     const nota = criar("p", null, "note");
-    const tabela = criar("table");
-    secao.append(criar("h2", "Monstros salvos"), nota, tabela);
+    const lista = criar("div");
+    secao.append(criar("h2", "Monstros salvos"), nota, lista);
     document.getElementById("guardados").append(secao);
     const salvos = Conta.store("monstros", "dados", (itens, estado) => {
-      desenharSalvos(itens, estado, nota, tabela);
+      desenharSalvos(itens, estado, nota, lista);
     });
     const botao = criar("button", "Salvar monstro");
     botao.type = "button";

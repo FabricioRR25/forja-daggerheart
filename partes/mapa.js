@@ -1938,16 +1938,7 @@
     Mesa.ver($("cv"));
   }
 
-  async function excluirSalvo(item, botao) {
-    if (botao.textContent === "Excluir") {
-      botao.textContent = "Confirmar";
-      setTimeout(() => {
-        if (botao.isConnected) {
-          botao.textContent = "Excluir";
-        }
-      }, 3500);
-      return;
-    }
+  async function excluirSalvo(item) {
     try {
       await item.remove();
       Toast.info("Mapa excluído.", "del");
@@ -1958,20 +1949,16 @@
 
   function linhaDoSalvo(item) {
     const d = item.data;
-    const palavra = palavraDeSalas(d.m);
+    const salas = `${d.m.salas.length} ${palavraDeSalas(d.m)}`;
     const tipo = d.m.tipo === "caverna" ? "caverna" : "masmorra";
-    const linha = criar("div", null, "saved-row");
-    const rotulo = `${d.titulo} · ${d.m.salas.length} ${palavra} · ${tipo}`;
-    const abrir = criar("button", rotulo);
-    const excluir = criar("button", "Excluir", "x");
-    abrir.type = excluir.type = "button";
-    abrir.title = d.em
-      ? "Salvo em " + new Date(d.em).toLocaleString("pt-BR")
-      : "";
-    abrir.onclick = () => abrirSalvo(d);
-    excluir.onclick = () => excluirSalvo(item, excluir);
-    linha.append(abrir, excluir);
-    return linha;
+    const dia = d.em && new Date(d.em).toLocaleString("pt-BR");
+    return Controles.linhaSalva({
+      nome: d.titulo,
+      detalhes: [salas, tipo],
+      dica: dia && `Salvo em ${dia}`,
+      abrir: () => abrirSalvo(d),
+      excluir: () => excluirSalvo(item),
+    });
   }
 
   // Um mapa só entra na lista se tem o que é preciso para reabrir.

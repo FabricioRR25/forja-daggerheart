@@ -208,6 +208,52 @@ const Controles = (() => {
     "enc-dice",
   ];
 
+  /* ===== linha de um item guardado: o nome abre, a lixeira exclui ===== */
+
+  const LIXEIRA =
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+  const TEMPO_DE_CONFIRMAR = 3500;
+
+  // O primeiro clique só pede a confirmação; sem o segundo, a lixeira volta.
+  function lixeira(nome, excluir) {
+    const botao = Mesa.criar("button", null, "x lixeira");
+    const rotulo = `Excluir ${nome}`;
+    let confirmando = false;
+    const voltar = () => {
+      confirmando = false;
+      botao.innerHTML = LIXEIRA;
+      botao.title = rotulo;
+      botao.setAttribute("aria-label", rotulo);
+    };
+    botao.type = "button";
+    botao.onclick = () => {
+      if (confirmando) {
+        excluir();
+        return;
+      }
+      confirmando = true;
+      botao.textContent = "Confirmar";
+      botao.setAttribute("aria-label", `Confirmar: excluir ${nome}`);
+      setTimeout(voltar, TEMPO_DE_CONFIRMAR);
+    };
+    voltar();
+    return botao;
+  }
+
+  function linhaSalva({ nome, detalhes, dica, abrir, excluir }) {
+    const linha = Mesa.criar("div", null, "saved-row");
+    const rotulo = [nome, ...detalhes].join(" · ");
+    const botao = Mesa.criar("button", rotulo);
+    botao.type = "button";
+    botao.title = dica || "";
+    botao.onclick = abrir;
+    linha.append(botao, lixeira(nome, excluir));
+    return linha;
+  }
+
   function iniciar() {
     vigiarGrupos();
     for (const [id, nome] of CONTAS) {
@@ -219,5 +265,5 @@ const Controles = (() => {
     alinhamento();
   }
 
-  return { iniciar, lista, conta };
+  return { iniciar, lista, conta, linhaSalva };
 })();

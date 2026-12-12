@@ -17,11 +17,7 @@ const avisoTermina = (regex) => {
   return regex.test(porId("ini-status").textContent);
 };
 const secaoDeMonstros = () => porId("guardados").lastElementChild;
-// Cada monstro salvo tem um botão Abrir; a tabela vazia tem só um aviso.
-const linhasGuardadas = () => {
-  const botoes = todos("button", secaoDeMonstros());
-  return botoes.filter((b) => b.textContent === "Abrir").length;
-};
+const linhasGuardadas = () => todos(".saved-row", secaoDeMonstros()).length;
 
 /* ===== o Gemini nunca é chamado de verdade ===== */
 

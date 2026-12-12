@@ -1303,9 +1303,16 @@ canvas {
 
 .saved-row {
   display: flex;
+  align-items: center;
   gap: 6px;
   border-top: 1px solid var(--linha);
   padding: 5px 0;
+}
+
+.saved-row .lixeira {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .saved-row button:first-child {
@@ -1316,18 +1323,6 @@ canvas {
   background: none;
   box-shadow: none;
   padding-inline: 4px;
-}
-
-.trio table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 8px;
-}
-
-.trio td {
-  border-top: 1px solid var(--linha);
-  padding: 7px 2px;
-  vertical-align: middle;
 }
 
 .trio .note {

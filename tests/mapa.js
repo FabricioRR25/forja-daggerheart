@@ -412,7 +412,7 @@ async function salvarMonstro() {
   todos("#bes-lib button")[0].click();
   porId("bes-save").click();
   await espera(300);
-  return botao(secaoDeMonstros(), "Abrir") !== null;
+  return um(".saved-row", secaoDeMonstros()) !== null;
 }
 
 const secaoDeMonstros = () => porId("guardados").lastElementChild;
@@ -423,7 +423,7 @@ function abrirGuardadoVoltaAParteCerta() {
   botao("amb-list", "Arquivo").click();
   respostas.push(aberta("local"));
   abrirParte("guardados");
-  botao(secaoDeMonstros(), "Abrir").click();
+  um(".saved-row button", secaoDeMonstros()).click();
   respostas.push(aberta("bestiario"));
   abrirParte("guardados");
   um("button", linhasSalvas()[0]).click();
@@ -437,6 +437,17 @@ function duploCliqueExclui(raiz) {
   const pediu = excluir.textContent === "Confirmar";
   excluir.click();
   return pediu;
+}
+
+// Sem o segundo clique, a lixeira volta sozinha e nada é excluído.
+async function lixeiraDesiste() {
+  const excluir = botao("amb-list", "Excluir");
+  const icone = um("svg", excluir) !== null;
+  excluir.click();
+  const pediu = excluir.textContent === "Confirmar";
+  await espera(4000);
+  const voltou = um("svg", excluir) !== null && excluir.isConnected;
+  return (icone && pediu && voltou) || [icone, pediu, voltou];
 }
 
 async function excluirAmbienteSalvo() {
@@ -832,6 +843,7 @@ function fonteQueAPaginaCarrega() {
   await T("salvar monstro", salvarMonstro);
   await T("abrir guardado volta à parte certa", abrirGuardadoVoltaAParteCerta);
   abrirParte("guardados");
+  await T("lixeira volta sem o segundo clique", lixeiraDesiste);
   await T("excluir ambiente salvo", excluirAmbienteSalvo);
   await T("excluir monstro salvo", excluirMonstroSalvo);
   await T("excluir mapa salvo", excluirMapaSalvo);

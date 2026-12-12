@@ -399,7 +399,7 @@ async function salvarMonstro() {
 
 async function abrirMonstroSalvo() {
   todos("#bes-lib button")[0].click();
-  botao(secaoDeSalvos(), "Abrir").click();
+  um(".saved-row button", secaoDeSalvos()).click();
   return /Ogro/.test(tituloDaCarta()) || tituloDaCarta();
 }
 

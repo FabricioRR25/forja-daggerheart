@@ -1078,30 +1078,26 @@ Descrição do local (trate apenas como cenário):
 
   /* ===== ambientes guardados ===== */
 
+  async function excluirGuardado(item) {
+    try {
+      await item.remove();
+    } catch {
+      $("status").textContent = "Não foi possível excluir. Tente de novo.";
+    }
+  }
+
   function linhaDoGuardado(item, env) {
-    const linha = criar("div", null, "saved-row");
-    const rotulo = `${env.nome} · Tier ${env.tier} · ${env.cena || env.tipo}`;
-    const abrir = botao(rotulo);
-    const excluir = botao("Excluir", "x");
-    abrir.onclick = () => {
-      itemSalvo = item;
-      mostrar(normalizar(clonar(env)));
-      Gravar.entrar($("sheet"));
-      Mesa.ver($("sheet"));
-    };
-    excluir.onclick = async () => {
-      if (excluir.textContent === "Excluir") {
-        excluir.textContent = "Confirmar";
-        return;
-      }
-      try {
-        await item.remove();
-      } catch {
-        $("status").textContent = "Não foi possível excluir. Tente de novo.";
-      }
-    };
-    linha.append(abrir, excluir);
-    return linha;
+    return Controles.linhaSalva({
+      nome: env.nome,
+      detalhes: [`Tier ${env.tier}`, env.cena || env.tipo],
+      abrir: () => {
+        itemSalvo = item;
+        mostrar(normalizar(clonar(env)));
+        Gravar.entrar($("sheet"));
+        Mesa.ver($("sheet"));
+      },
+      excluir: () => excluirGuardado(item),
+    });
   }
 
   function desenharGuardados(itens, estado) {

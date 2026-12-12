@@ -78,7 +78,9 @@ function mudar(id, valor) {
 function botao(raiz, texto) {
   const base = typeof raiz === "string" ? document.getElementById(raiz) : raiz;
   const botoes = [...base.querySelectorAll("button")];
-  const achado = botoes.find((b) => b.textContent.trim().startsWith(texto));
+  // Botão só com desenho é achado pelo nome que o leitor de tela diz.
+  const nome = (b) => b.textContent.trim() || b.getAttribute("aria-label");
+  const achado = botoes.find((b) => nome(b)?.startsWith(texto));
   return achado || null;
 }
 
