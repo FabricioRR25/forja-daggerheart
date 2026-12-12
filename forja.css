@@ -2379,3 +2379,60 @@ label:has(>#ini-role) {
 .foto .mchip {
   padding-right: 12px;
 }
+
+
+/* entrada: login.html */
+.entrada {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.portal {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  gap: 16px;
+  text-align: center;
+}
+
+.portal-brand {
+  font: 800 56px/1 var(--tit);
+  color: var(--txt);
+  text-shadow: 0 2px var(--ouro2);
+}
+
+.portal-lema {
+  color: var(--txt2);
+}
+
+.portal form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.portal #semconta {
+  width: 100%;
+}
+
+.portal .or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--txt2);
+  font-size: 15px;
+}
+
+.portal .or::before,
+.portal .or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ouro2);
+}
+
+.portal .note {
+  margin: 0;
+}

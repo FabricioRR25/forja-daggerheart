@@ -9,5 +9,8 @@
     }
   } catch (e) { return; }
   var aqui = location.pathname.split("/").pop() || "index.html";
-  location.replace("login.html?next=" + encodeURIComponent(aqui));
+  /* o # vai junto: volta para a mesma parte e o mesmo monstro */
+  location.replace(
+    "login.html?next=" + encodeURIComponent(aqui + location.hash)
+  );
 })();

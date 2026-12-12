@@ -1,4 +1,4 @@
-/* Conta única para as duas páginas: janela de login e listas salvas.
+/* Conta única da Forja: janela de login e listas salvas.
    Sem login, tudo fica no navegador; com login, vai para o Supabase. */
 const Conta = (() => {
   const cfg = window.FORJA_DB || {};
@@ -104,7 +104,7 @@ const Conta = (() => {
       };
       box.append(msg, f);
     }
-    const v = make("p", "Forja versão 6"); v.style.cssText = "margin:12px 0 0;font-size:11px;opacity:.6";
+    const v = make("p", "Forja versão 7"); v.style.cssText = "margin:12px 0 0;font-size:11px;opacity:.6";
     box.append(v);
     box.showModal();
   }

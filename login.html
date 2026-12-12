@@ -1,43 +1,42 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Entrar · Forja</title>
-<script>try{var t=localStorage.getItem("tema");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark"}catch(e){}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap">
-<link rel="stylesheet" href="estilo.css?v=28">
-<style>
-body{min-height:100dvh;display:grid;place-items:center;padding:24px}
-.portal{width:100%;max-width:380px;text-align:center}
-.portal-brand{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font:400 52px/1 var(--display);color:var(--ink);margin-bottom:6px}
-.portal-brand svg{width:40px;height:40px;flex:none}
-.portal p.tag{color:var(--muted);margin:0 0 22px}
-.portal form{display:grid;gap:14px;text-align:left}
-.portal .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0}
-.portal .or::before,.portal .or::after{content:"";flex:1;height:1px;background:var(--line)}
-#msg{min-height:18px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Entrar · Forja</title>
+  <script>
+    /* o tema precisa valer antes da primeira pintura */
+    try {
+      var tema = localStorage.getItem("tema");
+      if (tema === "claro") {
+        document.documentElement.dataset.theme = "light";
+      } else if (tema === "escuro") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Alegreya:ital,wght@0,400;0,600;1,400&family=Texturina:opsz,wght@12..72,500;12..72,700;12..72,800&display=swap">
+  <link rel="stylesheet" href="forja.css?v=2">
 </head>
-<body>
-<main class="portal panel field">
-<h1 class="portal-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</h1>
-<p class="tag">Monstros e ambientes de Daggerheart, forjados a partir do D&amp;D.</p>
-<p id="msg" class="note" role="status"></p>
-<form id="f">
-<label for="mail">E-mail<input id="mail" type="email" autocomplete="username" required></label>
-<label for="pass">Senha<input id="pass" type="password" autocomplete="current-password" required></label>
-<button class="main" id="go" type="submit">Entrar</button>
-</form>
-<div class="or">ou</div>
-<button id="semconta" type="button" style="width:100%">Continuar sem conta</button>
-<p class="hint">Sem conta, o que você salvar fica só neste aparelho. Entrando, tudo aparece em qualquer aparelho com a mesma conta.</p>
-</main>
+<body class="entrada">
+  <main class="peca portal">
+    <h1 class="portal-brand">Forja</h1>
+    <p class="portal-lema">Monstros e ambientes de Daggerheart, forjados a partir do D&amp;D.</p>
+    <p id="msg" class="note" role="status"></p>
+    <form id="f">
+      <label for="mail">E-mail<input id="mail" type="email" autocomplete="username" required></label>
+      <label for="pass">Senha<input id="pass" type="password" autocomplete="current-password" required></label>
+      <button class="main" id="go" type="submit">Entrar</button>
+    </form>
+    <div class="or">ou</div>
+    <button id="semconta" type="button">Continuar sem conta</button>
+    <p class="hint">Sem conta, o que você salvar fica só neste aparelho. Entrando, tudo aparece em qualquer aparelho com a mesma conta.</p>
+  </main>
 <script src="config.js?v=4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const nextRaw = new URLSearchParams(location.search).get("next") || "";
-const next = /^[a-z]+\.html$/.test(nextRaw) ? nextRaw : "index.html";
+const next = /^[a-z]+\.html(#[\w=%.()'!~*-]*)?$/.test(nextRaw) ? nextRaw : "index.html";
 const cfg = window.FORJA_DB || {};
 const url = (cfg.url || "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const on = !!(url && cfg.key);
@@ -60,6 +59,6 @@ $("f").onsubmit = async ev => {
   } catch (e) { go.disabled = false; $("msg").textContent = e.status ? "E-mail ou senha não conferem." : explain(e); }
 };
 </script>
-<script src="ui.js?v=7"></script>
+<script src="ui.js?v=8"></script>
 </body>
 </html>

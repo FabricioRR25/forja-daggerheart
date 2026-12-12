@@ -53,3 +53,39 @@ VERSÃO 6: MENUS
 - Teclado: Enter, Espaço ou seta para baixo abrem; setas, Home e End percorrem os itens;
   Esc fecha e devolve o foco ao botão.
 - Na janela de login aparece "Forja versão 6" no rodapé.
+
+VERSÃO 7: A FORJA EM UMA PÁGINA SÓ
+- O site agora é uma página só, index.html, com sete partes no menu lateral: Local,
+  Mapa, Bestiário, Criar inimigos, Luta, Encontros e Guardados. Os endereços são
+  index.html#local, #mapa, #bestiario, #criar, #luta, #encontros e #guardados. Sem
+  endereço, abre Local.
+- As páginas ambientes.html, encontros.html, inimigos.html e mapas.html continuam
+  existindo, só que agora levam sozinhas para a parte certa. Quem tinha um link
+  antigo guardado não perde nada. Os links index.html#m=<monstro> também seguem
+  funcionando.
+- Visual novo em todo o site, inclusive na tela de entrada (login.html): couro
+  azul-noite, ferragem dourada e papel marfim, com tema claro e escuro. As gravuras
+  de Gustave Doré (domínio público) enfeitam as partes.
+- A Luta começa vazia: você monta a sua. "Adicionar ao encontro" virou "Adicionar à
+  luta", "Salvar em Adversários" virou "Salvar monstro", e os monstros salvos ficam
+  em Guardados. A chave e o modelo do Gemini são os mesmos em Local e Criar inimigos.
+- A imagem baixada da ficha agora é igual à ficha que aparece na tela. Se o navegador
+  não conseguir, baixa o desenho simples de antes e avisa.
+- Ao entrar pelo portão, o site volta para a mesma parte (e o mesmo monstro) que você
+  tinha pedido. As contas, os sorteios e os pedidos ao Gemini não mudaram.
+- Na janela de login aparece "Forja versão 7" no rodapé.
+
+O QUE ENVIAR PARA O SERVIDOR
+- Envie os arquivos do zip e as DUAS PASTAS NOVAS inteiras: partes/ (o código de cada
+  parte) e arte/ (as gravuras, 28 arquivos). Sem elas a página nova não funciona.
+- Substitua os arquivos antigos: index.html, ambientes.html, encontros.html,
+  inimigos.html, mapas.html, login.html, forja.css, portao.js, comum.js, conta.js.
+- MANTENHA O SEU config.js: o zip não o traz. Não substitua.
+- O banco de dados não muda: não rode nada de novo no Supabase. Os ambientes, mapas
+  e monstros salvos continuam aparecendo.
+
+ARQUIVOS QUE PODEM SER APAGADOS DO SERVIDOR
+- estilo.css (o visual agora está todo em forja.css)
+- monstros.js (não é mais usado; a lista de monstros vem de srd.js e dh.js)
+- mapa.js, na pasta principal (o gerador de mapas agora está em partes/mapa.js; não
+  apague o mapa.js de dentro da pasta partes)
