@@ -364,7 +364,7 @@ function show(env, example) {
       [{ texto: env.descricao, italico: 1, cor: "cinza" }, { texto: `Impulsos: ${env.impulsos.join(", ")}\nDificuldade: ${t.dif}\nAdversários em potencial: ${env.adversarios.map(advName).join(", ") || "à escolha do mestre"}` },
        ...env.habilidades.flatMap(h => [{ linha: 1 }, { titulo: `${h.nome} · ${h.tipo}${h.medo ? ` · Gaste ${h.medo} Medo` : ""}`, texto: fix(h.texto) }, { texto: fix(h.perguntas), italico: 1, cor: "cinza" }])]);
     sv.onclick = async () => { sv.disabled = true; try { await store.add(JSON.parse(JSON.stringify(env))); if (curItem) { const old = curItem; curItem = null; await old.remove().catch(() => {}); } sv.textContent = "Salvo"; Toast.sucesso("Ambiente salvo.", "save"); } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Copie o texto para não perder."; } };
-    act.append(sv, cp, im); body.append(act);
+    act.append(sv, cp, im); Menu.mais(act, [cp, im]); body.append(act);
   }
   a.append(top, body);
 }

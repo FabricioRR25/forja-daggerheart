@@ -158,7 +158,7 @@ function draw() {
     sv.onclick = async () => { sv.disabled = true; try { await saver.add({ card: JSON.parse(JSON.stringify(ficha(it))), sheet: "" }); sv.textContent = "Salvo"; $("status").textContent = `${it.nome} foi salvo em Adversários (seção Monstros salvos).`; } catch { sv.disabled = false; $("status").textContent = "Não foi possível salvar. Verifique a conexão."; } };
     png.onclick = () => { const q = ficha(it); baixarPNG(q.name, rotulo(q), [...(q.desc ? [{ texto: q.desc, italico: 1, cor: "cinza" }] : []), ...lines(q).map(t => ({ texto: t })), { linha: 1 }, ...q.features.map(f => ({ titulo: `${f.name} · ${f.kind}`, texto: f.text }))]); };
     rm.onclick = () => { items.splice(n, 1); draw(); };
-    act.append(sv, png, rm); card.append(act); box.append(card);
+    act.append(sv, png, rm); Menu.mais(act, [png, rm]); card.append(act); box.append(card);
   });
 }
 

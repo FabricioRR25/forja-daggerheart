@@ -397,6 +397,57 @@ def testar_menus_estaticos(p):
         b.close()
     return falhas
 
+def testar_menus_dinamicos(p):
+    """Menus 4: fichas montadas por JS (Ambientes e Inimigos) — um 'Mais' por ficha, também depois de reconstruir."""
+    import json
+    falhas = []
+    MAIS = ".menu:not(.menu-prefs)"
+    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light")
+    ctx.add_init_script("localStorage.setItem('portao','1')")
+    ctx.add_init_script("localStorage.setItem('ambientes', %s)" % json.dumps(json.dumps([{"at": 1, "env": ENV}])))
+    pg = ctx.new_page(); pg.erros = []; pg.on("pageerror", lambda e: pg.erros.append(str(e)))
+    pg.goto(f"{BASE}/ambientes.html"); pg.wait_for_timeout(600)
+    pg.locator(".saved-row button").first.click(); pg.wait_for_timeout(400)
+    for rodada in range(4):
+        if rodada:
+            pg.locator("input[name=tiersw]").nth(rodada).locator("xpath=..").click(); pg.wait_for_timeout(300)
+        n = pg.locator(f".actions {MAIS}").count()
+        if n != 1: falhas.append(f"ambientes rodada {rodada}: esperava 1 menu Mais na ficha, veio {n}")
+    soltos = pg.evaluate("[...document.querySelector('.actions:has(.menu)').children].map(c => c.textContent.trim().split('\\n')[0].slice(0, 12))")
+    if not soltos or not soltos[0].startswith("Salvar") or len(soltos) != 2: falhas.append(f"ambientes: filhos diretos de .actions deveriam ser Salvar + Mais ({soltos})")
+    dentro = pg.evaluate("[...document.querySelectorAll('.actions .menu-lista button')].map(b => b.textContent.trim())")
+    if dentro != ["Copiar texto", "Baixar imagem"]: falhas.append(f"ambientes: itens do Mais = {dentro}")
+    pg.click(f".actions {MAIS} .menu-gatilho"); pg.wait_for_timeout(120)
+    try:
+        with pg.expect_download(timeout=4000): pg.click(".actions .menu-lista >> text=Baixar imagem")
+    except Exception: falhas.append("ambientes: Baixar imagem pelo menu não baixou")
+    falhas += [f"ambientes: erro {e[:100]}" for e in pg.erros]
+    b.close()
+    # inimigos com Gemini simulado
+    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light")
+    ctx.add_init_script("localStorage.setItem('portao','1')")
+    ctx.route("**/generativelanguage.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="application/json",
+        body=json.dumps({"candidates": [{"content": {"parts": [{"text": json.dumps(FALSO)}]}}]})))
+    pg = ctx.new_page(); pg.erros = []; pg.on("pageerror", lambda e: pg.erros.append(str(e)))
+    pg.goto(f"{BASE}/inimigos.html"); pg.wait_for_timeout(500)
+    pg.fill("#desc", "Guardiões de uma biblioteca submersa"); pg.click("#ia summary"); pg.fill("#gkey", "falsa"); pg.click("#go"); pg.wait_for_timeout(1200)
+    if pg.locator(".envcard").count() != 2: falhas.append("inimigos: esperava 2 cartas")
+    for i in range(pg.locator(".envcard").count()):
+        c = pg.locator(".envcard").nth(i)
+        if c.locator(f".actions {MAIS}").count() != 1: falhas.append(f"inimigos carta {i}: sem menu Mais"); continue
+        if not c.locator(".actions > button", has_text="Salvar em Adversários").is_visible(): falhas.append(f"inimigos carta {i}: 'Salvar em Adversários' deveria ficar solto")
+        d = c.evaluate("e => [...e.querySelectorAll('.menu-lista button')].map(b => b.textContent.trim())")
+        if d != ["Baixar imagem", "Remover"]: falhas.append(f"inimigos carta {i}: itens do Mais = {d}")
+    c0 = pg.locator(".envcard").first
+    c0.locator(f".actions {MAIS} .menu-gatilho").click(); pg.wait_for_timeout(120)
+    cor = c0.locator(".menu-lista button.x").evaluate("e => getComputedStyle(e).color"); sangue = pg.evaluate("(() => { const d = document.createElement('i'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue('--blood'); document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()")
+    if cor != sangue: falhas.append(f"inimigos: Remover deveria usar --blood ({cor} vs {sangue})")
+    c0.locator(".menu-lista button.x").click(); pg.wait_for_timeout(300)
+    if pg.locator(".envcard").count() != 1: falhas.append("inimigos: Remover pelo menu não tirou a carta")
+    falhas += [f"inimigos: erro {e[:100]}" for e in pg.erros]
+    b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -412,6 +463,8 @@ def main():
         for m in testar_tema(p):
             falhas += 1; print("FALHA: tema", m)
         for m in testar_menus_estaticos(p):
+            falhas += 1; print("FALHA:", m)
+        for m in testar_menus_dinamicos(p):
             falhas += 1; print("FALHA:", m)
         for m in testar_menu(p):
             falhas += 1; print("FALHA:", m)
