@@ -426,3 +426,7 @@ footer{max-width:none;width:100%;margin-top:6px;padding-top:20px;font-size:12.5p
 @media (prefers-reduced-motion:reduce){.menu-lista{animation:none}}
 .menu-titulo{display:block;padding:8px 14px 4px;font:600 13px var(--ui);color:var(--ink-soft);border-bottom:1px solid var(--line)}
 .menu-lista [role=group]+[role=group]{border-top:3px double var(--ink)}
+.mais-opcoes{border:1px solid var(--line);padding:0 12px 12px}
+.mais-opcoes>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px var(--ui);margin:0 -12px 8px;padding:0 12px;border-bottom:1px solid var(--line)}
+.mais-opcoes[open]>summary{background:var(--ink);color:var(--paper)}
+.mais-opcoes>.chk{margin-top:8px}

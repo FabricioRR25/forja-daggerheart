@@ -7,7 +7,7 @@
 <title>Mapas Aleatórios</title>
 <script>try{var t=localStorage.getItem("tema");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap">
-<link rel="stylesheet" href="estilo.css?v=27">
+<link rel="stylesheet" href="estilo.css?v=28">
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 2v28M4 9l24 14M28 9L4 23" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>Forja</a><nav class="topnav" aria-label="Páginas"><a href="index.html">Adversários</a><a href="ambientes.html">Ambientes</a><a href="encontros.html">Encontros</a><a href="inimigos.html">Inimigos</a><a href="mapas.html" aria-current="page">Mapas</a></nav></div></header>
@@ -21,14 +21,16 @@
 <p class="hint" id="envHint">Com um ambiente escolhido, o Gemini descreve cada sala usando o clima, os perigos e os adversários dele.</p></fieldset>
 <div class="grid two"><label>Tipo<select id="tipo"><option value="masmorra">Masmorra (salas e corredores)</option><option value="caverna">Caverna</option></select></label>
 <label>Tamanho<select id="tam"><option value="p">Pequeno</option><option value="m" selected>Médio</option><option value="g">Grande</option></select></label>
-<label>Salas<select id="disp"><option value="esparsa">Esparsas</option><option value="media" selected>Equilibradas</option><option value="densa">Densas</option></select></label>
+<label>Semente (opcional)<input id="seed" type="text" placeholder="vazio = sempre novo" autocomplete="off"></label></div>
+<details class="mais-opcoes"><summary>Mais opções</summary>
+<div class="grid two"><label>Salas<select id="disp"><option value="esparsa">Esparsas</option><option value="media" selected>Equilibradas</option><option value="densa">Densas</option></select></label>
 <label>Formato<select id="forma"><option value="rect">Retangular</option><option value="round">Redondo</option><option value="cross">Em cruz</option></select></label>
 <label class="so-masmorra">Corredores<select id="corr"><option value="reto">Retos</option><option value="torto" selected>Tortuosos</option></select></label>
 <label class="so-masmorra">Becos sem saída<select id="becos"><option value="nenhum">Nenhum</option><option value="alguns" selected>Alguns</option><option value="varios">Vários</option></select></label>
-<label class="so-masmorra">Portas secretas<select id="secr"><option value="nenhuma">Nenhuma</option><option value="algumas" selected>Algumas</option><option value="muitas">Muitas</option></select></label>
-<label>Semente (opcional)<input id="seed" type="text" placeholder="vazio = sempre novo" autocomplete="off"></label></div>
+<label class="so-masmorra">Portas secretas<select id="secr"><option value="nenhuma">Nenhuma</option><option value="algumas" selected>Algumas</option><option value="muitas">Muitas</option></select></label></div>
 <label class="chk so-masmorra"><input type="checkbox" id="esc" checked> Escadas</label>
 <label class="chk so-masmorra"><input type="checkbox" id="col" checked> Colunas nas salas grandes</label>
+</details>
 <button class="main" id="gerar" type="button" style="width:100%">Gerar mapa novo</button>
 <p class="hint" style="margin:0">Cada clique sorteia um desenho diferente. Para refazer um mapa de que gostou, digite a semente dele no campo acima.</p>
 <hr>
@@ -41,7 +43,8 @@
 <div class="stack">
 <section class="panel" aria-live="polite"><div class="maphead"><h2 id="titulo">Mapa</h2><span class="note" id="info"></span></div>
 <canvas id="cv" role="img" aria-label="Mapa gerado"></canvas>
-<div class="actions"><button class="main" id="salvar" type="button">Salvar mapa</button><button id="png" type="button">Baixar imagem</button><button id="copiar" type="button">Copiar semente</button></div></section>
+<div class="actions"><button class="main" id="salvar" type="button">Salvar mapa</button><button id="png" type="button">Baixar imagem</button><button id="copiar" type="button">Copiar semente</button></div>
+<script>Menu.mais(document.getElementById("salvar").parentElement,[document.getElementById("png"),document.getElementById("copiar")])</script></section>
 <section class="panel"><h2>Legenda</h2><div id="legenda"></div><div class="actions"><button id="copiaLeg" type="button">Copiar legenda</button></div></section>
 <section class="panel" aria-label="Mapas salvos"><h2>Mapas salvos</h2><p class="note" id="savedNote" style="margin-top:-6px"></p><div id="salvos"></div></section>
 </div>

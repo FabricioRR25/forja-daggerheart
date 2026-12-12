@@ -448,6 +448,48 @@ def testar_menus_dinamicos(p):
     b.close()
     return falhas
 
+def testar_mapas_menus(p):
+    """Menus 5: Mapas — 'Mais opções' recolhido e menu 'Mais' nas ações; o desenho com as opções padrão não muda."""
+    import hashlib
+    falhas = []
+    REF = "a04f042ee0a91bad6bf6c8d69f313621d72de5e9a45fd80d14acac05b58a802d"   # forja-42, opções padrão, medido antes da mudança
+    REF_ROUND = "cdf2a54cac444a366a6951d60c7fc546ab78e7a3e72d27814b1402f092e1c611"
+    h = lambda pg: hashlib.sha256(pg.evaluate("document.getElementById('cv').toDataURL()").encode()).hexdigest()
+    b, pg = abrir(p, "mapas", "light", 1280); pg.wait_for_timeout(400)
+    ids = ["#disp", "#forma", "#corr", "#becos", "#secr", "#esc", "#col"]
+    if pg.locator("details.mais-opcoes").count() != 1: falhas.append("mapas: falta details.mais-opcoes"); b.close(); return falhas
+    if pg.get_attribute("details.mais-opcoes", "open") is not None: falhas.append("mapas: 'Mais opções' deveria começar fechado")
+    if pg.locator("details.mais-opcoes > summary").inner_text().strip() != "Mais opções": falhas.append("mapas: rótulo do summary")
+    fora = [i for i in ids if pg.locator(f"details.mais-opcoes {i}").count() != 1]
+    if fora: falhas.append(f"mapas: fora do bloco recolhido {fora}")
+    visiveis = [i for i in ids if pg.locator(i).is_visible()]
+    if visiveis: falhas.append(f"mapas: campos visíveis com o bloco fechado {visiveis}")
+    for i in ["#envSel", "#tipo", "#tam", "#seed", "#gerar"]:
+        if not pg.locator(i).is_visible(): falhas.append(f"mapas: {i} deveria ficar à vista")
+    pg.fill("#seed", "forja-42"); pg.click("#gerar"); pg.wait_for_timeout(600)
+    if h(pg) != REF: falhas.append("mapas: desenho da semente forja-42 mudou com as opções padrão")
+    pg.click("details.mais-opcoes > summary"); pg.wait_for_timeout(150)
+    for i in ["#disp", "#forma", "#corr", "#becos", "#secr", "#esc", "#col"]:
+        if not pg.locator(i).is_visible(): falhas.append(f"mapas: {i} não apareceu ao abrir 'Mais opções'")
+    pg.select_option("#forma", "round"); pg.click("#gerar"); pg.wait_for_timeout(600)
+    if h(pg) != REF_ROUND: falhas.append("mapas: forma 'redondo' mudou o desenho esperado")
+    pg.select_option("#tipo", "caverna"); pg.wait_for_timeout(200)
+    if any(pg.locator(i).is_visible() for i in ["#corr", "#becos", "#secr", "#esc", "#col"]): falhas.append("mapas: campos de masmorra deveriam sumir na caverna")
+    pg.select_option("#tipo", "masmorra"); pg.wait_for_timeout(200)
+    acoes = pg.locator(".actions:has(#salvar)")
+    if not acoes.locator("#salvar").is_visible() or acoes.locator(".menu-lista #salvar").count(): falhas.append("mapas: Salvar mapa deveria ficar solto")
+    if not pg.locator("#copiaLeg").is_visible(): falhas.append("mapas: Copiar legenda deveria ficar solta")
+    for i in ["#png", "#copiar"]:
+        if acoes.locator(f".menu-lista {i}").count() != 1: falhas.append(f"mapas: {i} fora do menu Mais")
+    acoes.locator(".menu-gatilho").click(); pg.wait_for_timeout(150)
+    try:
+        with pg.expect_download(timeout=8000):
+            pg.click(".actions .menu-lista #png"); pg.mouse.move(5, 5); pg.mouse.move(300, 300)   # no headless, toBlob só conclui quando algo acorda o navegador
+    except Exception: falhas.append("mapas: Baixar imagem pelo menu não baixou")
+    falhas += [f"mapas: erro {e[:100]}" for e in pg.erros]
+    b.close()
+    return falhas
+
 def main():
     alvo = sys.argv[sys.argv.index("--pagina") + 1] if "--pagina" in sys.argv else None
     falhas = 0
@@ -465,6 +507,8 @@ def main():
         for m in testar_menus_estaticos(p):
             falhas += 1; print("FALHA:", m)
         for m in testar_menus_dinamicos(p):
+            falhas += 1; print("FALHA:", m)
+        for m in testar_mapas_menus(p):
             falhas += 1; print("FALHA:", m)
         for m in testar_menu(p):
             falhas += 1; print("FALHA:", m)
