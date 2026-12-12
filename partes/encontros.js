@@ -574,9 +574,7 @@
       .join("|");
   }
 
-  function gerarLinha(s) {
-    const querEvento =
-      s.evt === 2 || (s.evt === 1 && Math.random() < 0.4);
+  function gerarLinha(s, querEvento) {
     if (querEvento || !pool.length) {
       return gerarEvento(s);
     }
@@ -588,13 +586,16 @@
   }
 
   // Tenta até 25 vezes uma linha diferente das outras da tabela.
+  // Evento ou luta é sorteado uma vez; as tentativas só trocam o conteúdo.
   function novaLinha(s, pular) {
     const usadas = new Set(
       linhas.filter((_, i) => i !== pular).map(assinatura),
     );
+    const querEvento =
+      s.evt === 2 || (s.evt === 1 && Math.random() < 0.4);
     let linha;
     for (let tentativa = 0; tentativa < 25; tentativa++) {
-      linha = gerarLinha(s);
+      linha = gerarLinha(s, querEvento);
       if (!usadas.has(assinatura(linha))) {
         break;
       }

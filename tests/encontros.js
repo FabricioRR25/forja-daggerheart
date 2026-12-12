@@ -181,7 +181,41 @@ function gerarDeNovoERolar() {
   porId("enc-again").click();
   porId("enc-roll").click();
   const rolou = !porId("enc-rolled").hidden && !!um("#enc-table .hit");
-  return (antes !== porId("enc-table").textContent && rolou) || rolou;
+  const mudou = antes !== porId("enc-table").textContent;
+  return (mudou && rolou) || [mudou, rolou];
+}
+
+// O sorteio "evento ou luta" vale para a linha toda: repetir por causa de
+// uma linha igual às outras não pode trocar luta por evento.
+async function repeticaoMantemOTipoDaLinha() {
+  abrirParte("encontros");
+  porId("enc-evt1").click();
+  const original = Math.random;
+  const linha = () => todos("#enc-table tr")[1];
+  const ehLuta = () => !!um(".items a", linha());
+  try {
+    Math.random = () => 0.9;
+    porId("enc-again").click();
+    if (!ehLuta()) {
+      return "a linha 1 não é luta";
+    }
+    let chamadas = 0;
+    Math.random = () => {
+      chamadas++;
+      return 0.9;
+    };
+    botao(linha(), "Outro").click();
+    const porTentativa = (chamadas - 1) / 25;
+    if (!Number.isInteger(porTentativa)) {
+      return "chamadas " + chamadas;
+    }
+    let n = 0;
+    Math.random = () => (n++ === 1 + porTentativa ? 0.1 : 0.9);
+    botao(linha(), "Outro").click();
+    return ehLuta() || "a luta virou evento";
+  } finally {
+    Math.random = original;
+  }
 }
 
 function fichaPelaTabela() {
@@ -464,6 +498,7 @@ function listaAcompanhaOLocal() {
   await T("eventos, tipos, quantidade", eventosTiposEQuantidade);
   await T("trocar linha", trocarLinha);
   await T("gerar de novo + rolar", gerarDeNovoERolar);
+  await T("repetir não troca luta por evento", repeticaoMantemOTipoDaLinha);
   await T("ficha pela tabela", fichaPelaTabela);
   await T("copiar/baixar tabela", copiarEBaixarTabela);
   await T("menu Mais dos encontros", menuMaisDosEncontros);
