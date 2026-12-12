@@ -536,7 +536,13 @@ Vômito Cáustico (Recarga 5-6). A matriarca cospe ácido em um cone de 9 m. Cad
         return { titulo: `${f.name} · ${f.kind}`, texto: f.text };
       }),
     ];
-    baixarPNG(carta.name, rotulo(carta), blocos);
+    baixarPNG($("card"), {
+      min: 620,
+      max: 620,
+      nome: carta.name,
+      selo: rotulo(carta),
+      blocos,
+    });
   }
 
   /* ===== monstros salvos (parte Guardados) ===== */

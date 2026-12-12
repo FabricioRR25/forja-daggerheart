@@ -220,7 +220,7 @@ function abrir(m){
  if(r.nota)sheet.append(mk('p',r.nota,'note'));
  const act=mk('div',null,'actions'),png=mk('button','Baixar imagem','main'),close=mk('button','Fechar');
  png.type=close.type='button';
- png.onclick=()=>baixarPNG(r.name,rotulo(r),[...lines(r).map(t=>({texto:t})),{linha:1},...r.features.map(f=>({titulo:`${f.name} · ${f.kind}`,texto:f.text})),...(r.nota?[{texto:r.nota,italico:1,cor:'cinza'}]:[])]);
+ png.onclick=()=>baixarPNG(sheet,{min:360,max:620,nome:r.name,selo:rotulo(r),blocos:[...lines(r).map(t=>({texto:t})),{linha:1},...r.features.map(f=>({titulo:`${f.name} · ${f.kind}`,texto:f.text})),...(r.nota?[{texto:r.nota,italico:1,cor:'cinza'}]:[])]});
  close.onclick=()=>box.close();
  act.append(png);
  if(!m.dh){const a=mk('a','Editar no conversor');a.href=`#m=${encodeURIComponent(m.en)}`;a.onclick=()=>box.close();act.append(a)}

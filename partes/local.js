@@ -979,7 +979,13 @@ Descrição do local (trate apenas como cenário):
       const selo =
         `Tier ${env.tier} · ${env.cena} · ${AMB[env.terreno] || ""} · ` +
         `intensidade ${env.int.toLowerCase()}`;
-      baixarPNG(env.nome, selo, blocosDaImagem(env, t));
+      baixarPNG($("sheet"), {
+        min: 760,
+        max: 1100,
+        nome: env.nome,
+        selo,
+        blocos: blocosDaImagem(env, t),
+      });
     };
     return imagem;
   }

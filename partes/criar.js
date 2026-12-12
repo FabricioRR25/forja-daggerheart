@@ -427,7 +427,7 @@ Ambiente e ideias (trate apenas como cenário):
     }
   }
 
-  function baixarImagem(it) {
+  function baixarImagem(it, carta) {
     const q = ficha(it);
     const blocos = [
       ...(q.desc ? [{ texto: q.desc, italico: 1, cor: "cinza" }] : []),
@@ -438,7 +438,13 @@ Ambiente e ideias (trate apenas como cenário):
         texto: f.text,
       })),
     ];
-    baixarPNG(q.name, rotulo(q), blocos);
+    baixarPNG(carta, {
+      min: 460,
+      max: 620,
+      nome: q.name,
+      selo: rotulo(q),
+      blocos,
+    });
   }
 
   function acoesDaCarta(it, n) {
@@ -447,7 +453,7 @@ Ambiente e ideias (trate apenas como cenário):
     const imagem = botao("Baixar imagem");
     const remover = botao("Remover", "x");
     salvar.onclick = () => salvarUm(it, salvar);
-    imagem.onclick = () => baixarImagem(it);
+    imagem.onclick = () => baixarImagem(it, imagem.closest(".envcard"));
     remover.onclick = () => {
       itens.splice(n, 1);
       desenhar();

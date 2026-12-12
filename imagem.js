@@ -1,10 +1,10 @@
 /* Desenha uma ficha em um canvas e baixa como PNG, no mesmo estilo de tinta e papel do site.
    blocos: [{texto, titulo?, cor?, italico?, linha?}]. O tier lido do selo ("Tier 3 · ...") vira a hachura de ameaça. */
-async function baixarPNG(nome, selo, blocos) {
-  const DISPLAY = '"IM Fell DW Pica", Georgia, serif', UI = '"Barlow Semi Condensed", "Arial Narrow", sans-serif', LEITURA = 'Newsreader, Georgia, serif';
+async function baixarSimples(nome, selo, blocos) {
+  const DISPLAY = '"Texturina", Georgia, serif', UI = '"Alegreya Sans", "Arial Narrow", sans-serif', LEITURA = 'Alegreya, Georgia, serif';
   try { await Promise.all([`400 58px ${DISPLAY}`, `600 30px ${UI}`, `400 29px ${LEITURA}`, `600 29px ${LEITURA}`].map(f => document.fonts.load(f))); } catch (e) { /* segue com as fontes de reserva */ }
   await document.fonts.ready;
-  const W = 1080, M = 72, papel = "#dcdcd2", tinta = "#15130f", suave = "#4d4a42", sangue = "#9c1b1b";
+  const W = 1080, M = 72, papel = "#efe6d8", tinta = "#18162e", suave = "#5a5470", sangue = "#af231c";
   const tier = +((/Tier (\d)/.exec(selo) || [])[1]) || 1, PASSO = [14, 10, 7, 4][tier - 1], corHachura = tier >= 3 ? sangue : tinta;
   const c = document.createElement("canvas"), x = c.getContext("2d");
   const fonte = (tam, peso = 400, it, fam = LEITURA) => `${it ? "italic " : ""}${peso} ${tam}px ${fam}`;

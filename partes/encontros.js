@@ -881,7 +881,13 @@ Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou
         { texto: linha.d, italico: 1, cor: "cinza" },
       ];
     });
-    baixarPNG(nome, `Tier ${s.tier} · d${s.faces}`, blocos);
+    baixarPNG($("table").closest(".peca"), {
+      min: 700,
+      max: 960,
+      nome,
+      selo: `Tier ${s.tier} · d${s.faces}`,
+      blocos,
+    });
   }
 
   /* ===== ambientes salvos e local ativo ===== */

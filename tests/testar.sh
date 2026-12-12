@@ -96,7 +96,7 @@ for tam in "${tamanhos[@]}"; do
   echo "== ${tam/,/x} =="
   timeout 180 "$chrome" --headless --disable-gpu --no-first-run \
     --user-data-dir="$(cygpath -w "$perfil")" \
-    --window-size="$tam" --virtual-time-budget=90000 --dump-dom \
+    --window-size="$tam" --virtual-time-budget=180000 --dump-dom \
     "http://127.0.0.1:$porta/$url" > "$saida.dom" 2> /dev/null
   if ! resultado "$saida.dom"; then
     status=1
