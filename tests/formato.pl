@@ -23,6 +23,7 @@
 #
 # O leitor de JS é simples: entende aspas, templates com ${...}, regex,
 # // e /* */. Ele existe só para saber o que é texto e o que é comentário.
+# Em .css só valem aspas e /* */ (sem //, template nem regex).
 use strict;
 use warnings;
 use utf8;
@@ -42,6 +43,7 @@ sub avisa {
 # Estado do leitor de JS, mantido de uma linha para a outra.
 # pilha: 'T' (dentro de template) ou o número de chaves abertas em ${ }.
 my (@pilha, $em_comentario);
+my $modo_css = 0;
 
 sub reinicia_leitor {
     @pilha = ();
@@ -108,7 +110,7 @@ sub le_linha {
             $i++;
         } elsif ($c =~ /\s/) {
             $i++;
-        } elsif ($dois eq '//') {
+        } elsif ($dois eq "//" && !$modo_css) {
             last;
         } elsif ($dois eq '/*') {
             $em_comentario = 1;
@@ -122,11 +124,11 @@ sub le_linha {
             push @textos, [$i, $f];
             $ultimo = 'a';
             $i = $f + 1;
-        } elsif ($c eq '`') {
+        } elsif ($c eq "`" && !$modo_css) {
             push @pilha, 'T';
             $inicio_texto = $i;
             $i++;
-        } elsif ($c eq '/' && $ultimo =~ /^[(,=:\[!&|?{};+\-*%<>~^]$/) {
+        } elsif ($c eq "/" && !$modo_css && $ultimo =~ /^[(,=:\[!&|?{};+\-*%<>~^]$/) {
             my $f = fim_de_regex($s, $i + 1);
             push @textos, [$i, $f];
             $ultimo = 'a';
@@ -189,6 +191,7 @@ sub confere {
     $ext = lc($ext // '');
     my $passo = $ext eq 'pl' ? 4 : 2;
     my $le_js = ($ext eq "js" || $ext eq "css") ? 1 : 0;
+    $modo_css = $ext eq "css" ? 1 : 0;
     my $em_script = 0;
     reinicia_leitor();
 

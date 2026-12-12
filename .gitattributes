@@ -1,0 +1,3 @@
+tests/*.sh text eol=lf
+tests/*.pl text eol=lf
+tests/referencia.txt text eol=lf

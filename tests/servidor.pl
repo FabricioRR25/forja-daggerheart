@@ -9,6 +9,7 @@
 use strict;
 use warnings;
 use FindBin qw($Bin);
+use IO::Select;
 use IO::Socket::INET;
 
 my ($raiz, $porta) = @ARGV;
@@ -63,9 +64,10 @@ sub responde {
         return;
     }
     my ($ext) = $caminho =~ /(\w+)$/;
-    if ($ext eq 'html' && $consulta =~ /(?:^|&)teste=(\w+)/) {
+    my ($roteiro) = $consulta =~ /(?:^|&)teste=(\w+)/;
+    if ($ext eq 'html' && defined $roteiro) {
         my $com_portao = $consulta !~ /(?:^|&)portao=0(?:&|$)/;
-        $dados = insere_testes($dados, $1, $com_portao);
+        $dados = insere_testes($dados, $roteiro, $com_portao);
     }
     my $tipo = $tipo{$ext} // 'application/octet-stream';
     print $c "HTTP/1.0 200 OK\r\nContent-Type: $tipo\r\n";
@@ -81,12 +83,28 @@ my $s = IO::Socket::INET->new(
 $| = 1;
 print 'porta ', $s->sockport, "\n";
 
-while (my $c = $s->accept) {
-    my $linha = <$c> // '';
-    while (defined(my $h = <$c>)) {
-        last if $h =~ /^\r?\n$/;
+# Lê o pedido com limite de tempo: uma conexão ociosa (pré-conexão do
+# Chrome) não pode travar o servidor. Usa sysread porque o select não
+# enxerga o que o <$c> já guardou em buffer.
+sub le_pedido {
+    my ($c) = @_;
+    my $seletor = IO::Select->new($c);
+    my $pedido = '';
+    while ($pedido !~ /\r?\n\r?\n/) {
+        return undef unless $seletor->can_read(2);
+        my $lido = sysread($c, $pedido, 4096, length $pedido);
+        return undef unless $lido;
     }
-    my ($caminho, $consulta) = $linha =~ m{^GET /([\w./-]*)(?:\?(\S*))?};
+    return $pedido;
+}
+
+while (my $c = $s->accept) {
+    my $pedido = le_pedido($c);
+    if (!defined $pedido) {
+        close $c;
+        next;
+    }
+    my ($caminho, $consulta) = $pedido =~ m{^GET /([\w./-]*)(?:\?(\S*))?};
     if (defined $caminho) {
         $caminho = 'index.html' if $caminho eq '';
         responde($c, $caminho, $consulta // '');
