@@ -105,7 +105,7 @@ const Conta = (() => {
       };
       box.append(msg, f);
     }
-    const v = make("p", "Forja versão 5"); v.style.cssText = "margin:12px 0 0;font-size:11px;opacity:.6";
+    const v = make("p", "Forja versão 6"); v.style.cssText = "margin:12px 0 0;font-size:11px;opacity:.6";
     box.append(v);
     box.showModal();
   }

@@ -38,3 +38,18 @@ VERSÃO 5: VISUAL NOVO (bestiário xilogravado)
 - O desenho dos mapas e a imagem PNG da ficha usam sempre papel e tinta, nos dois
   temas, para imprimir bem. A lógica, as contas e o Gemini não mudaram.
 - Na janela de login aparece "Forja versão 5" no rodapé.
+
+VERSÃO 6: MENUS
+- O botão "Tema escuro" saiu. No topo direito há agora o menu "Preferências": o botão
+  mostra o tema em uso (Tema automático, Tema claro ou Tema escuro) com um sol ou uma
+  lua, e dentro dele ficam as três opções de tema e o "Entrar" / "Minha conta".
+  "Automático" volta a seguir o tema do sistema.
+- Cada carta e ficha ganhou um menu "Mais" com as ações secundárias (Copiar, Baixar
+  imagem, Remover). A ação principal (Adicionar ao encontro, Salvar, Rolar) continua à
+  vista. No celular o menu abre como uma folha acima da barra inferior.
+- Em Mapas, as opções avançadas (Salas, Formato, Corredores, Becos, Portas secretas,
+  Escadas, Colunas) ficam recolhidas em "Mais opções". A semente continua à vista e o
+  desenho gerado é o mesmo de antes para as mesmas opções.
+- Teclado: Enter, Espaço ou seta para baixo abrem; setas, Home e End percorrem os itens;
+  Esc fecha e devolve o foco ao botão.
+- Na janela de login aparece "Forja versão 6" no rodapé.
