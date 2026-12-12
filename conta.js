@@ -19,14 +19,23 @@ const Conta = (() => {
     session = { access: j.access_token, refresh: j.refresh_token, email: j.user && j.user.email };
     ls.set("sessao", session);
   }
+  /* o refresh_token só vale uma vez: as listas esperam todas a mesma renovação.
+     Só a recusa (400 ou 401) encerra a sessão; rede, 429 e 5xx passam. */
+  let renewing = null;
+  function renew() {
+    renewing ||= auth("refresh_token", { refresh_token: session.refresh })
+      .catch(e => { if (e.status === 400 || e.status === 401) logout(); throw e; })
+      .finally(() => { renewing = null; });
+    return renewing;
+  }
   async function api(path, opt = {}, retry = true) {
-    const r = await fetch(`${url}/rest/v1/${path}`, { ...opt, headers: { apikey: cfg.key, Authorization: `Bearer ${session.access}`, "Content-Type": "application/json", ...opt.headers } });
+    const used = session.access;
+    const r = await fetch(`${url}/rest/v1/${path}`, { ...opt, headers: { apikey: cfg.key, Authorization: `Bearer ${used}`, "Content-Type": "application/json", ...opt.headers } });
     if (r.status === 401 && retry) {
-      /* a outra aba pode já ter renovado a sessão */
+      /* outra aba, ou outra lista, pode já ter renovado a sessão */
       const other = ls.get("sessao");
-      if (other && other.access !== session.access) session = other;
-      else try { await auth("refresh_token", { refresh_token: session.refresh }); }
-      catch (e) { if (e.status) logout(); throw e; }
+      if (other && other.access !== used) session = other;
+      else await renew();
       return api(path, opt, false);
     }
     if (!r.ok) { const e = new Error("banco"); e.status = r.status; throw e; }
@@ -59,6 +68,7 @@ const Conta = (() => {
       const row = { at: Date.now(), [field]: data };
       if (logged()) { await insert([row]); await refresh(); }
       else { ls.set(table, [row, ...local()]); await refresh(); }
+      return row.at;
     }
     const s = { add, refresh };
     stores.push(s);

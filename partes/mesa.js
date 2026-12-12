@@ -28,8 +28,9 @@ function compartilharListas() {
     return {
       ...lista,
       add: async (dados) => {
-        await lista.add(dados);
+        const at = await lista.add(dados);
         await avisar();
+        return at;
       },
     };
   };
@@ -185,6 +186,8 @@ const Mesa = (() => {
 
   const ouvintes = [];
   let ultimoLocal = "";
+  // Muda quando o local passa a ser outro, não quando o mesmo é retocado.
+  let numeroDoLocal = 0;
 
   function ouvir(funcao) {
     ouvintes.push(funcao);
@@ -195,6 +198,7 @@ const Mesa = (() => {
 
   /* Guarda o local e avisa quem ouve, mas só se algo mudou. */
   function local(env) {
+    const outro = env !== Mesa.env;
     Mesa.env = env;
     const folha = porId("amb-sheet");
     const terreno = env.terreno || "planicie";
@@ -211,7 +215,97 @@ const Mesa = (() => {
       return;
     }
     ultimoLocal = chave;
+    if (outro) {
+      numeroDoLocal++;
+    }
     ouvintes.forEach((funcao) => funcao(env));
+  }
+
+  /* ===== o ambiente que cada parte usa ===== */
+
+  const lugares = [];
+
+  // O seletor "Usar o ambiente" de Encontros, Mapa e Criar, com a mesma
+  // regra nos três: "" é o local atual (Mesa.env, lido na hora do uso),
+  // "nenhum" é sem ambiente, e o resto é o `at` de um ambiente salvo.
+  // `aoMudar(escolheu)` avisa que o ambiente em uso mudou; `escolheu` diz
+  // se foi a pessoa, no seletor.
+  function lugar(prefixo, { dica, nenhum, aoMudar }) {
+    const seletor = porId(prefixo + "envSel");
+    let salvos = [];
+    let escolha = "";
+    let vez = 0;
+
+    const posicao = () => salvos.findIndex((item) => item.at === escolha);
+    const salvo = () => posicao() >= 0;
+
+    function env() {
+      if (escolha === "") {
+        return Mesa.env;
+      }
+      return salvo() ? salvos[posicao()].data : null;
+    }
+
+    // Só muda quando o ambiente passa a ser outro, ou muda de terreno ou
+    // tier; nome e textos retocados não contam.
+    function cena() {
+      const { terreno, tier } = env() || {};
+      const qual = escolha === "" ? "local " + numeroDoLocal : "vez " + vez;
+      return [qual, terreno, tier].join();
+    }
+
+    function mostrarEscolha() {
+      seletor.value = salvo() ? posicao() : escolha;
+    }
+
+    function desenhar(itens, estado) {
+      salvos = itens.filter((item) => item.data && item.data.nome);
+      if (escolha !== "nenhum" && !salvo()) {
+        escolha = "";
+      }
+      seletor.textContent = "";
+      seletor.add(new Option("O local atual", ""));
+      if (nenhum) {
+        seletor.add(new Option(nenhum, "nenhum"));
+      }
+      salvos.forEach(({ data }, i) => {
+        seletor.add(new Option(`${data.nome} · Tier ${data.tier}`, i));
+      });
+      mostrarEscolha();
+      porId(prefixo + "envHint").textContent = salvos.length
+        ? dica
+        : "Os ambientes que você salvar aparecem aqui. " + estado;
+    }
+
+    function trocar(antigo, novo) {
+      const chegou = salvos.some((item) => item.at === novo);
+      if (escolha !== antigo || !chegou) {
+        return;
+      }
+      escolha = novo;
+      mostrarEscolha();
+      aoMudar(false);
+    }
+
+    seletor.addEventListener("change", () => {
+      const item = salvos[seletor.value];
+      escolha = item ? item.at : seletor.value;
+      vez++;
+      aoMudar(true);
+    });
+    Conta.store("ambientes", "env", desenhar);
+    ouvir(() => {
+      if (escolha === "") {
+        aoMudar(false);
+      }
+    });
+    lugares.push(trocar);
+    return { env, cena, salvo };
+  }
+
+  /* Um ambiente foi salvo de novo: quem usava o antigo usa o novo. */
+  function regravado(antigo, novo) {
+    lugares.forEach((trocar) => trocar(antigo, novo));
   }
 
   /* ===== menu lateral: uma parte por vez ===== */
@@ -286,6 +380,13 @@ const Mesa = (() => {
 
   const gavetaAberta = () => document.body.classList.contains("lado-aberto");
 
+  // Uma janela aberta é da parte que a abriu: não fica por cima de outra.
+  function fecharJanelas() {
+    for (const janela of document.querySelectorAll("dialog[open]")) {
+      janela.close();
+    }
+  }
+
   function mostrar(parte) {
     if (!nomes[parte]) {
       parte = "local";
@@ -295,6 +396,7 @@ const Mesa = (() => {
       return;
     }
     atual = parte;
+    fecharJanelas();
     for (const area of document.querySelectorAll(".area")) {
       area.hidden = area.id !== "a-" + parte;
     }
@@ -437,6 +539,8 @@ const Mesa = (() => {
     mini,
     ouvir,
     local,
+    lugar,
+    regravado,
     ir,
     ver,
     iniciar,

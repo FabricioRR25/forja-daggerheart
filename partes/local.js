@@ -992,10 +992,11 @@ Descrição do local (trate apenas como cenário):
 
   // Guardar de novo um ambiente já guardado troca o item antigo.
   async function guardar(env) {
-    await guardados.add(clonar(env));
+    const at = await guardados.add(clonar(env));
     if (itemSalvo) {
       const antigo = itemSalvo;
       itemSalvo = null;
+      Mesa.regravado(antigo.at, at);
       await antigo.remove().catch(() => {});
     }
   }
@@ -1224,7 +1225,8 @@ Descrição do local (trate apenas como cenário):
       return "Descreva o local primeiro.";
     }
     if (!c.terreno) {
-      $("terrenos").querySelector("input").focus();
+      // As opções originais ficam escondidas: quem se vê é a lista.
+      $("terrenos").parentElement.querySelector("select.lista").focus();
       return "Escolha o terreno: é dele que saem os adversários.";
     }
     if (!monstros.length) {

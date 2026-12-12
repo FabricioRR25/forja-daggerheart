@@ -2157,6 +2157,10 @@ label:has(>#ini-role) {
   padding: 4px;
 }
 
+.mao > .note {
+  grid-column: 1/-1;
+}
+
 
 /* telas menores */
 @container (max-width: 980px) {

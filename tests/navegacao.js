@@ -173,6 +173,142 @@ async function semRolagemEm360() {
   return resposta;
 }
 
+/* ===== janelas abertas e troca de parte ===== */
+
+const janelasAbertas = () => {
+  return [...document.querySelectorAll("dialog[open]")].map((j) => j.className);
+};
+
+async function abrirBusca() {
+  porId("m-local").click();
+  await abriu("local");
+  botao("amb-sheet", "Buscar adversários").click();
+  return document.querySelector("dialog.busca[open]");
+}
+
+async function conversorFechaABusca() {
+  const busca = await abrirBusca();
+  const origem = busca.querySelectorAll("select")[2];
+  origem.value = "srd";
+  origem.dispatchEvent(new Event("change"));
+  botao(busca, "Ver ficha").click();
+  document.querySelector('dialog.ficha[open] a[href^="#m="]').click();
+  const chegou = await abriu("bestiario");
+  await espera(50);
+  return (chegou && janelasAbertas().length === 0) || janelasAbertas();
+}
+
+async function voltarFechaAsJanelas() {
+  porId("m-luta").click();
+  await abriu("luta");
+  await abrirBusca();
+  history.back();
+  const voltou = await abriu("luta");
+  return (voltou && janelasAbertas().length === 0) || janelasAbertas();
+}
+
+/* ===== a conta, com um banco de mentira ===== */
+
+const BANCO = window.FORJA_DB.url;
+const banco = { valido: "novo", renovar: null, renovacoes: [], atendidos: 0 };
+const fetchOriginal = window.fetch.bind(window);
+
+const responder = (codigo, corpo) => {
+  return new Response(JSON.stringify(corpo), { status: codigo });
+};
+
+// Cada lista recebe o 401 num momento; as últimas, já depois da renovação.
+async function atenderLista(opcoes) {
+  const ordem = banco.atendidos++;
+  const token = opcoes.headers.Authorization;
+  await espera(10 + ordem * 15);
+  if (token !== "Bearer " + banco.valido) {
+    return responder(401, {});
+  }
+  return responder(200, []);
+}
+
+window.fetch = async (url, opcoes) => {
+  const endereco = String(url);
+  if (!endereco.startsWith(BANCO)) {
+    return fetchOriginal(url, opcoes);
+  }
+  if (!endereco.includes("/auth/v1/token")) {
+    return atenderLista(opcoes);
+  }
+  banco.renovacoes.push(JSON.parse(opcoes.body).refresh_token);
+  await espera(30);
+  return banco.renovar();
+};
+
+const renovarBem = () => responder(200, {
+  access_token: "novo",
+  refresh_token: "r2",
+  user: { email: "a@b.c" },
+});
+
+// Volta à página com uma sessão vencida, como quem troca de aba.
+async function voltarComSessaoVencida(renovar) {
+  const sessao = { access: "velho", refresh: "r1", email: "a@b.c" };
+  localStorage.setItem("sessao", JSON.stringify(sessao));
+  banco.renovar = renovar;
+  banco.renovacoes = [];
+  banco.atendidos = 0;
+  document.dispatchEvent(new Event("visibilitychange"));
+  await espera(1500);
+  const guardada = JSON.parse(localStorage.getItem("sessao"));
+  return {
+    renovacoes: banco.renovacoes.join(),
+    sessao: guardada && guardada.access,
+    conta: document.querySelector(".conta-btn").textContent,
+    nota: porId("amb-savedNote").textContent,
+  };
+}
+
+async function umaRenovacaoParaTodas() {
+  const r = await voltarComSessaoVencida(renovarBem);
+  const certo =
+    banco.atendidos >= 12 &&
+    r.renovacoes === "r1" &&
+    r.sessao === "novo" &&
+    r.conta === "Minha conta" &&
+    /^Sincronizado na conta/.test(r.nota);
+  return certo || JSON.stringify(r) + banco.atendidos;
+}
+
+async function falhaPassageiraMantemASessao() {
+  const falhas = {
+    500: () => responder(500, {}),
+    429: () => responder(429, {}),
+    rede: () => Promise.reject(new TypeError("falhou")),
+  };
+  for (const nome in falhas) {
+    const r = await voltarComSessaoVencida(falhas[nome]);
+    const certo =
+      r.sessao === "velho" &&
+      r.conta === "Minha conta" &&
+      /^Não consegui falar com o banco/.test(r.nota);
+    if (!certo) {
+      return nome + " " + JSON.stringify(r);
+    }
+  }
+  return true;
+}
+
+async function recusaSaiDaConta() {
+  for (const codigo of [400, 401]) {
+    const r = await voltarComSessaoVencida(() => responder(codigo, {}));
+    const certo =
+      r.sessao === null &&
+      r.conta === "Entrar" &&
+      /^Salvos só neste aparelho/.test(r.nota);
+    if (!certo) {
+      return codigo + " " + JSON.stringify(r);
+    }
+  }
+  return true;
+}
+
 (async () => {
   await espera(1500);
   await T("cada item abre só a sua parte", itensAbrem);
@@ -187,5 +323,10 @@ async function semRolagemEm360() {
     return semRolagemLateral(window);
   });
   await T("sem rolagem lateral (360, iframe)", semRolagemEm360);
+  await T("Editar no conversor fecha a busca", conversorFechaABusca);
+  await T("voltar fecha as janelas", voltarFechaAsJanelas);
+  await T("sete listas, uma renovação", umaRenovacaoParaTodas);
+  await T("falha passageira mantém a sessão", falhaPassageiraMantemASessao);
+  await T("400 e 401 saem da conta", recusaSaiDaConta);
   fim();
 })();

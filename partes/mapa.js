@@ -885,7 +885,7 @@
   };
   // Pixels por quadrado: a imagem sai nítida mesmo reduzida na tela.
   const CEL = 32;
-  const FAMILIA = '"Barlow Semi Condensed", Inter, sans-serif';
+  const FAMILIA = '"Alegreya Sans", Inter, sans-serif';
 
   const fonte = (peso, tamanho) => `${peso} ${tamanho}px ${FAMILIA}`;
 
@@ -1190,7 +1190,6 @@
 
   let atual = null;
   let desc = null;
-  let ambientes = [];
   let cancelar = null;
 
   const dizer = (texto) => {
@@ -1278,7 +1277,7 @@
       );
       return;
     }
-    const env = ambienteAtual();
+    const env = lugar.env();
     const titulo = env ? env.nome : tituloPadrao(o.tipo);
     atual = { m, o, titulo };
     desc = null;
@@ -1294,7 +1293,7 @@
       }
     }
     legenda();
-    if (env && $("envSel").value !== "" && temChave()) {
+    if (lugar.salvo() && temChave()) {
       descrever(true);
     }
   }
@@ -1420,30 +1419,19 @@
 
   /* ===== ambientes salvos ===== */
 
-  function ambienteAtual() {
-    const v = $("envSel").value;
-    return v === "" || !ambientes[+v] ? Mesa.env : ambientes[+v].data;
-  }
-
-  function carregarAmbientes(itens, estado) {
-    const seletor = $("envSel");
-    const escolhido = seletor.value;
-    ambientes = itens.filter((it) => it.data && it.data.nome);
-    seletor.textContent = "";
-    const atualOpcao = criar("option", "O local atual");
-    atualOpcao.value = "";
-    seletor.append(atualOpcao);
-    ambientes.forEach((it, i) => {
-      const op = criar("option", `${it.data.nome} · Tier ${it.data.tier}`);
-      op.value = i;
-      seletor.append(op);
-    });
-    seletor.value = escolhido && ambientes[+escolhido] ? escolhido : "";
-    $("envHint").textContent = ambientes.length
-      ? "Com um ambiente escolhido, o Gemini descreve cada sala usando o " +
-        "clima, os perigos e os adversários dele."
-      : "Os ambientes que você salvar aparecem aqui. " + estado;
-  }
+  const lugar = Mesa.lugar(PREFIXO, {
+    dica:
+      "Com um ambiente escolhido, o Gemini descreve cada sala usando o " +
+      "clima, os perigos e os adversários dele.",
+    nenhum: "Nenhum: só gerar o desenho",
+    aoMudar: (escolheu) => {
+      if (escolheu) {
+        aoEscolherAmbiente();
+      } else {
+        acompanharLugar();
+      }
+    },
+  });
 
   function mudouTipo() {
     for (const e of document.querySelectorAll(".so-masmorra")) {
@@ -1454,7 +1442,11 @@
   const TERRENOS_DE_MASMORRA = ["subterraneo", "ruinas", "cidade"];
 
   function aoEscolherAmbiente() {
-    const env = ambienteAtual();
+    const env = lugar.env();
+    // A resposta que ainda vem é de outro ambiente.
+    if (cancelar) {
+      cancelar.abort();
+    }
     if (env) {
       const subterraneo = TERRENOS_DE_MASMORRA.includes(env.terreno);
       $("tipo").value = subterraneo ? "masmorra" : "caverna";
@@ -1465,15 +1457,17 @@
     }
     const titulo = env ? env.nome : tituloPadrao(atual.m.tipo);
     atual.titulo = titulo;
+    atual.aberto = false;
     $("titulo").textContent = titulo;
     desenhar($("cv"), atual.m, atual.o, titulo);
     desc = env ? descricaoDoLocal(env) : null;
     legenda();
     if (!env) {
+      dizer("");
       return;
     }
     dizer(temChave() ? "" : "Legenda montada com o ambiente.");
-    if ($("envSel").value !== "" && temChave()) {
+    if (lugar.salvo() && temChave()) {
       descrever(true);
     }
   }
@@ -1654,7 +1648,7 @@
 
   function pedido() {
     const { m, o } = atual;
-    const env = ambienteAtual();
+    const env = lugar.env();
     const padrao = {
       nome: tituloPadrao(o.tipo),
       descricao: "",
@@ -1924,7 +1918,7 @@
   function abrirSalvo(d) {
     const m = { ...d.m, g: descomprimir(d.m.g, d.m.W * d.m.H) };
     const o = d.o;
-    atual = { m, o, titulo: d.titulo };
+    atual = { m, o, titulo: d.titulo, aberto: true };
     desc = d.desc ? new Map(d.desc) : null;
     if (desc) {
       desc.titulo = d.descTitulo || "";
@@ -2026,11 +2020,13 @@
     botao.disabled = false;
   }
 
-  /* ===== o local ativo ===== */
+  /* ===== o ambiente em uso foi retocado ===== */
 
-  /* Sem ambiente escolhido, o mapa segue o local: título e legenda. */
-  function aoMudarLocal(env) {
-    if ($("envSel").value !== "" || !atual) {
+  // Título e legenda acompanham o ambiente. Um mapa aberto dos guardados
+  // fica como foi salvo.
+  function acompanharLugar() {
+    const env = lugar.env();
+    if (!env || !atual || atual.aberto) {
       return;
     }
     atual.titulo = env.nome;
@@ -2047,8 +2043,9 @@
   function refazerQuandoCarregar() {
     Forja.load().then(() => {
       setTimeout(() => {
-        const env = Mesa.env;
-        if (env && atual && (!desc || desc.local)) {
+        const env = lugar.env();
+        const livre = atual && !atual.aberto;
+        if (env && livre && (!desc || desc.local)) {
           desc = descricaoDoLocal(env);
           legenda();
         }
@@ -2059,7 +2056,6 @@
   /* ===== início ===== */
 
   function ligar(guardados) {
-    $("envSel").addEventListener("change", aoEscolherAmbiente);
     $("tipo").addEventListener("change", mudouTipo);
     mudouTipo();
     $("desc").onclick = () => descrever(false);
@@ -2079,10 +2075,8 @@
     Menu.mais($("salvar").parentElement, [$("png"), $("copiar")]);
   }
 
-  Conta.store("ambientes", "env", carregarAmbientes);
   const guardados = Conta.store("mapas", "dados", desenharSalvos);
   ligar(guardados);
   gerar();
-  Mesa.ouvir(aoMudarLocal);
   refazerQuandoCarregar();
 })();

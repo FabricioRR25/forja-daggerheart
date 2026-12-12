@@ -42,27 +42,73 @@ function lutaComecaVazia() {
   return n === 0 || n + " cartas";
 }
 
-async function lutaGuardada() {
-  const antes = localStorage.getItem("enc");
-  const guardada = [{ name: "Goblin", type: "skulk", tier: 1, qty: 2 }];
-  localStorage.setItem("enc", JSON.stringify(guardada));
+// O aviso da luta vazia ocupa a largura toda, não uma coluna de carta.
+function avisoDaLutaVazia() {
+  const mao = porId("bes-enc");
+  const largura = um(".note", mao).getBoundingClientRect().width;
+  return largura >= mao.clientWidth - 10 || largura + "/" + mao.clientWidth;
+}
+
+// Abre a página de novo, numa janela interna, com `valor` já gravado em
+// `chave`; devolve o que `ler` achar no documento quando `pronta` valer.
+async function naPaginaCom(chave, valor, pronta, ler) {
+  const antes = localStorage.getItem(chave);
+  localStorage.setItem(chave, JSON.stringify(valor));
   const quadro = document.createElement("iframe");
   quadro.style.cssText = "position:fixed;top:0;left:0;width:900px;height:700px";
   quadro.src = location.pathname;
   document.body.append(quadro);
-  const doc = () => quadro.contentDocument;
-  await ate(() => doc().querySelector("#bes-enc .mini-carta"), 8000);
-  const cartas = doc().querySelectorAll("#bes-enc .mini-carta");
-  const campo = doc().querySelector("#bes-enc .mini-carta input");
-  const quantidade = campo ? campo.value : "sem campo";
+  await ate(() => pronta(quadro.contentDocument), 8000);
+  const lido = ler(quadro.contentDocument);
   quadro.remove();
   if (antes === null) {
-    localStorage.removeItem("enc");
+    localStorage.removeItem(chave);
   } else {
-    localStorage.setItem("enc", antes);
+    localStorage.setItem(chave, antes);
   }
-  const certo = cartas.length === 1 && quantidade === "2";
-  return certo || [cartas.length, quantidade];
+  return lido;
+}
+
+function lerLuta(guardada) {
+  const pronta = (doc) => doc.querySelector("#bes-enc .mini-carta");
+  return naPaginaCom("enc", guardada, pronta, (doc) => {
+    const cartas = [...doc.querySelectorAll("#bes-enc .mini-carta")];
+    return cartas.map((c) => c.querySelector("input").value).join();
+  });
+}
+
+async function lutaGuardada() {
+  const guardada = [{ name: "Goblin", type: "skulk", tier: 1, qty: 2 }];
+  const quantidades = await lerLuta(guardada);
+  return quantidades === "2" || quantidades;
+}
+
+async function lutaGuardadaComEstragos() {
+  const quantidades = await lerLuta([
+    null,
+    "texto",
+    { name: "Estranho", type: "nada", tier: 1, qty: 1 },
+    { name: "Estranho", type: "constructor", tier: 1, qty: 1 },
+    { name: "Goblin", type: "skulk", tier: 1 },
+    { name: "Ogro", type: "bruiser", tier: 1, qty: 3 },
+  ]);
+  return quantidades === "1,3" || quantidades;
+}
+
+async function monstroGuardadoVazio() {
+  const carta = { name: "Ogro Guardado", type: "bruiser", tier: 1 };
+  const guardados = [
+    { at: 3, dados: null },
+    { at: 2, dados: { card: null } },
+    { at: 1, dados: { card: carta, sheet: "" } },
+  ];
+  const secao = (doc) => doc.getElementById("guardados")?.lastElementChild;
+  const pronta = (doc) => {
+    return doc.readyState === "complete" && secao(doc)?.querySelector("td");
+  };
+  const ler = (doc) => secao(doc)?.textContent || "sem seção";
+  const texto = await naPaginaCom("monstros", guardados, pronta, ler);
+  return /Ogro Guardado/.test(texto) || texto;
 }
 
 /* ===== filtros ===== */
@@ -405,7 +451,10 @@ function alinhamentoViraLista() {
   await espera(1500);
   abrirParte("luta");
   await T("sem nada salvo, a luta começa vazia", lutaComecaVazia);
+  await T("aviso da luta vazia na largura toda", avisoDaLutaVazia);
   await T("luta guardada abre com a quantidade", lutaGuardada);
+  await T("luta guardada com itens estragados", lutaGuardadaComEstragos);
+  await T("monstro guardado sem dados", monstroGuardadoVazio);
   abrirParte("bestiario");
   await T("filtro nome", filtroPorNome);
   await T("filtro tier+funcao", filtroTierEFuncao);

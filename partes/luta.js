@@ -14,7 +14,9 @@ const Luta = (() => {
       guardado = null;
     }
     const itens = Array.isArray(guardado) ? guardado : [];
-    return itens.filter((item) => T[item.type]);
+    return itens
+      .filter((item) => item && Object.hasOwn(T, item.type))
+      .map((item) => ({ ...item, qty: Math.max(1, Number(item.qty) || 1) }));
   }
 
   let itens = ler();

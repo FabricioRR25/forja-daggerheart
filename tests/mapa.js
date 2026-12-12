@@ -631,6 +631,175 @@ async function mapaAntigoAbre() {
   return certo || resultado;
 }
 
+/* ===== qual ambiente o mapa usa ===== */
+
+const textoEscolhido = () => {
+  return porId("map-envSel").selectedOptions[0].textContent;
+};
+
+function escolherLugar(texto) {
+  const opcoes = [...porId("map-envSel").options];
+  const achada = opcoes.find((o) => o.textContent.startsWith(texto));
+  if (!achada) {
+    throw new Error("sem opção " + texto);
+  }
+  mudar("map-envSel", achada.value);
+}
+
+const nomesGuardados = () => {
+  return todos("#amb-list .saved-row").map((r) => um("button", r).textContent);
+};
+
+// Salva o que está na ficha e espera o item antigo, se houver, sair.
+// O relógio do Chrome sem tela só anda com as esperas, e o `at` é a hora.
+async function salvarFicha(nome, quantos) {
+  await espera(5);
+  botao("amb-sheet", "Salvar").click();
+  const pronto = () => {
+    const nomes = nomesGuardados();
+    return (
+      nomes.length === quantos && nomes.some((n) => n.startsWith(nome + " ·"))
+    );
+  };
+  if (!(await ate(pronto))) {
+    throw new Error("não salvou " + nome + ": " + nomesGuardados());
+  }
+}
+
+async function guardarNovo(nome, terreno, tier) {
+  montarAmbiente(nome, terreno, tier);
+  await salvarFicha(nome, nomesGuardados().length + 1);
+}
+
+function renomearLocal(nome) {
+  um("#amb-sheet .envbody .lapis").click();
+  um("#amb-sheet .editing input").value = nome;
+  botao(um("#amb-sheet .editing"), "Aplicar").click();
+}
+
+const titulo = () => porId("map-titulo").textContent;
+const textoDaLegenda = () => porId("map-legenda").textContent;
+
+async function salvarOutroNaoTrocaAEscolha() {
+  await guardarNovo("Alfa", "floresta", 1);
+  escolherLugar("Alfa");
+  await guardarNovo("Beta", "costa", 4);
+  porId("map-gerar").click();
+  const certo =
+    /^Alfa/.test(textoEscolhido()) &&
+    titulo() === "Alfa" &&
+    /Alfa guarda segredos/.test(textoDaLegenda());
+  return certo || [textoEscolhido(), titulo()];
+}
+
+async function salvarAlteracoesMantemAEscolha() {
+  botao("amb-list", "Alfa").click();
+  renomearLocal("Alfa Nova");
+  await salvarFicha("Alfa Nova", nomesGuardados().length);
+  const seguiu = titulo();
+  porId("map-gerar").click();
+  const certo =
+    /^Alfa Nova/.test(textoEscolhido()) &&
+    seguiu === "Alfa Nova" &&
+    titulo() === "Alfa Nova";
+  return certo || [textoEscolhido(), seguiu, titulo()];
+}
+
+async function nenhumAmbienteNoMapa() {
+  const opcoes = [...porId("map-envSel").options].map((o) => o.textContent);
+  const ordem =
+    opcoes[0] === "O local atual" &&
+    opcoes[1] === "Nenhum: só gerar o desenho";
+  if (!ordem) {
+    return opcoes;
+  }
+  mudar("map-tipo", "masmorra");
+  escolherLugar("O local atual");
+  mudar("map-tipo", "masmorra");
+  porId("map-gerar").click();
+  escolherLugar("Nenhum");
+  const aoEscolher = titulo() + "|" + textoDaLegenda();
+  montarAmbiente("Gama", "costa", 2);
+  const depoisDoLocal = titulo() + "|" + textoDaLegenda();
+  porId("map-gerar").click();
+  const copias = copiados.length;
+  porId("map-copiaLeg").click();
+  await ate(() => copiados.length > copias);
+  porId("map-desc").click();
+  await ate(() => copiados.length > copias + 1);
+  const textos = [aoEscolher, textoDaLegenda(), ...copiados.slice(copias)];
+  const limpo = !/Alfa|Beta|Gama|Hab \d|segredos\./.test(textos.join("\n"));
+  const certo =
+    limpo &&
+    /^Masmorra\|1\. Entrada/.test(aoEscolher) &&
+    depoisDoLocal === aoEscolher &&
+    titulo() === "Masmorra" &&
+    /Ambiente: Masmorra\./.test(copiados[copiados.length - 1]);
+  return certo || [limpo, titulo(), aoEscolher, depoisDoLocal];
+}
+
+// A resposta pedida para um ambiente não chega depois de escolher Nenhum.
+async function nenhumCancelaODescrever() {
+  comChave(true);
+  let responder = null;
+  aoPedir = (opcoes) => new Promise((resolve, rejeitar) => {
+    responder = () => resolve(respostaCom(JSON.stringify(SALAS_DA_IA)));
+    opcoes.signal.addEventListener("abort", () => {
+      rejeitar(new DOMException("cancelado", "AbortError"));
+    });
+  });
+  escolherLugar("Alfa Nova");
+  await ate(() => responder);
+  escolherLugar("Nenhum");
+  responder();
+  await espera(100);
+  comChave(false);
+  const legenda = textoDaLegenda();
+  return !/Átrio|Alfa/.test(legenda) || legenda.slice(0, 80);
+}
+
+async function mapaAbertoNaoSegueOLocal() {
+  escolherLugar("O local atual");
+  montarAmbiente("Delta", "ruinas", 2);
+  gerarMapa("abc123");
+  const antes = linhasSalvas().length;
+  porId("map-salvar").click();
+  await ate(() => linhasSalvas().length === antes + 1);
+  montarAmbiente("Épsilon", "ruinas", 2);
+  const gerado = titulo();
+  um("button", linhasSalvas()[0]).click();
+  const aberto = titulo() + textoDaLegenda();
+  const desenho = imagem();
+  renomearLocal("Zeta");
+  montarAmbiente("Eta", "costa", 4);
+  const ficou =
+    titulo() + textoDaLegenda() === aberto && imagem() === desenho;
+  porId("map-gerar").click();
+  const certo =
+    gerado === "Épsilon" &&
+    /^Delta/.test(aberto) &&
+    ficou &&
+    titulo() === "Eta";
+  return certo || [gerado, aberto.slice(0, 40), ficou, titulo()];
+}
+
+function fonteQueAPaginaCarrega() {
+  const proto = CanvasRenderingContext2D.prototype;
+  const original = Object.getOwnPropertyDescriptor(proto, "font");
+  const fontes = [];
+  Object.defineProperty(proto, "font", {
+    ...original,
+    set(valor) {
+      fontes.push(valor);
+      original.set.call(this, valor);
+    },
+  });
+  gerarMapa("abc123");
+  Object.defineProperty(proto, "font", original);
+  const certas = fontes.every((f) => /px "Alegreya Sans",/.test(f));
+  return (fontes.length > 0 && certas) || fontes[0];
+}
+
 /* ===== roteiro ===== */
 
 (async () => {
@@ -667,5 +836,11 @@ async function mapaAntigoAbre() {
   await T("excluir monstro salvo", excluirMonstroSalvo);
   await T("excluir mapa salvo", excluirMapaSalvo);
   comChave(false);
+  await T("salvar outro não troca a escolha", salvarOutroNaoTrocaAEscolha);
+  await T("salvar alterações mantém a escolha", salvarAlteracoesMantemAEscolha);
+  await T("mapa sem ambiente algum", nenhumAmbienteNoMapa);
+  await T("Nenhum cancela o descrever", nenhumCancelaODescrever);
+  await T("mapa salvo aberto não segue o local", mapaAbertoNaoSegueOLocal);
+  await T("letras do mapa na fonte da página", fonteQueAPaginaCarrega);
   fim();
 })();

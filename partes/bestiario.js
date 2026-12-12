@@ -605,7 +605,8 @@ Vômito Cáustico (Recarga 5-6). A matriarca cospe ácido em um cone de 9 m. Cad
       return;
     }
     for (const item of itens) {
-      if (item.data.card && TYPES[item.data.card.type]) {
+      const ficha = item.data && item.data.card;
+      if (ficha && TYPES[ficha.type]) {
         tabela.append(linhaSalva(item, nota));
       }
     }

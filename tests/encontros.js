@@ -489,6 +489,284 @@ function listaAcompanhaOLocal() {
   return lista.value === marcada.value || [lista.value, marcada.value];
 }
 
+/* ===== qual ambiente cada parte usa ===== */
+
+const textoEscolhido = (parte) => {
+  return porId(parte + "-envSel").selectedOptions[0].textContent;
+};
+
+// Escolhe no seletor da parte a opção cujo texto começa com `texto`.
+function escolherLugar(parte, texto) {
+  const lista = porId(parte + "-envSel");
+  const opcoes = [...lista.options];
+  const achada = opcoes.find((o) => o.textContent.startsWith(texto));
+  if (!achada) {
+    throw new Error("sem opção " + texto);
+  }
+  lista.value = achada.value;
+  avisar(lista);
+}
+
+const nomesGuardados = () => {
+  return todos("#amb-list .saved-row").map((r) => um("button", r).textContent);
+};
+
+// Salva o que está na ficha e espera o item antigo, se houver, sair.
+// O relógio do Chrome sem tela só anda com as esperas, e o `at` é a hora.
+async function salvarFicha(nome, quantos) {
+  await espera(5);
+  botao("amb-sheet", "Salvar").click();
+  const pronto = () => {
+    const nomes = nomesGuardados();
+    return (
+      nomes.length === quantos && nomes.some((n) => n.startsWith(nome + " ·"))
+    );
+  };
+  if (!(await ate(pronto))) {
+    throw new Error("não salvou " + nome + ": " + nomesGuardados());
+  }
+}
+
+async function guardarNovo(nome, terreno, tier) {
+  montarAmbiente(nome, terreno, tier);
+  await salvarFicha(nome, nomesGuardados().length + 1);
+}
+
+function retocar(lapis, valor) {
+  lapis.click();
+  um("#amb-sheet .editing input, #amb-sheet .editing textarea").value = valor;
+  botao(um("#amb-sheet .editing"), "Aplicar").click();
+}
+
+function renomearLocal(nome) {
+  retocar(todos("#amb-sheet .envbody > .edrow .lapis")[0], nome);
+}
+
+function descreverLocal(texto) {
+  retocar(todos("#amb-sheet .envbody > .edrow .lapis")[1], texto);
+}
+
+function trocarTierDoLocal(tier) {
+  um("#amb-sheet .tiersw").querySelectorAll("input")[tier - 1].click();
+}
+
+const camposDeCriar = () => {
+  const { value: terreno } = porId("ini-terreno");
+  const { value: tier } = porId("ini-tier");
+  return [terreno, tier, porId("ini-desc").value.split(".")[0]].join();
+};
+
+const tabela = () => porId("enc-table").textContent;
+const titulo = () => porId("enc-title").textContent;
+
+async function salvarOutroNaoTrocaAEscolha() {
+  await guardarNovo("Alfa", "floresta", 1);
+  escolherLugar("ini", "Alfa");
+  escolherLugar("enc", "Alfa");
+  await guardarNovo("Beta", "costa", 4);
+  const certo =
+    /^Alfa/.test(textoEscolhido("ini")) &&
+    /^Alfa/.test(textoEscolhido("enc")) &&
+    camposDeCriar() === "floresta,1,Ambiente: Alfa" &&
+    /^Alfa · Floresta · Tier 1/.test(titulo());
+  return certo || [textoEscolhido("ini"), textoEscolhido("enc"), titulo()];
+}
+
+async function salvarAlteracoesMantemAEscolha() {
+  escolherLugar("ini", "Alfa");
+  escolherLugar("enc", "Alfa");
+  const antes = tabela();
+  botao("amb-list", "Alfa").click();
+  renomearLocal("Alfa Nova");
+  await salvarFicha("Alfa Nova", nomesGuardados().length);
+  const certo =
+    /^Alfa Nova/.test(textoEscolhido("ini")) &&
+    /^Alfa Nova/.test(textoEscolhido("enc")) &&
+    camposDeCriar() === "floresta,1,Ambiente: Alfa Nova" &&
+    /^Alfa Nova · Floresta · Tier 1/.test(titulo());
+  if (!certo) {
+    return [textoEscolhido("ini"), textoEscolhido("enc"), titulo()];
+  }
+  return tabela() === antes || "a tabela foi sorteada de novo";
+}
+
+async function salvarAlteracoesLevaOTier() {
+  botao("amb-list", "Alfa Nova").click();
+  trocarTierDoLocal(3);
+  await salvarFicha("Alfa Nova", nomesGuardados().length);
+  const tier = um("input[name=enc-tier]:checked").value;
+  const certo =
+    /^Alfa Nova · Tier 3/.test(textoEscolhido("enc")) &&
+    /^Alfa Nova · Floresta · Tier 3/.test(titulo()) &&
+    tier === "3" &&
+    camposDeCriar() === "floresta,3,Ambiente: Alfa Nova";
+  return certo || [textoEscolhido("enc"), titulo(), tier, camposDeCriar()];
+}
+
+// Reabrir o mesmo ambiente traz outra cópia dele sem que Mesa.local avise.
+function edicoesDoLocalEntramNaProximaTabela() {
+  escolherLugar("enc", "O local atual");
+  botao("amb-list", "Beta").click();
+  botao("amb-list", "Beta").click();
+  while (um("#amb-sheet .mchip button")) {
+    um("#amb-sheet .mchip button").click();
+  }
+  const campo = um("#amb-sheet .addwrap input");
+  campo.value = "Goblin";
+  const enter = { key: "Enter", bubbles: true, cancelable: true };
+  campo.dispatchEvent(new KeyboardEvent("keydown", enter));
+  retocar(um("#amb-sheet .efeat .lapis"), "Maré Viva");
+  const original = Math.random;
+  Math.random = () => 0;
+  try {
+    porId("enc-evt0").click();
+    porId("enc-again").click();
+    const lutas = todos("#enc-table .items").map((i) => i.textContent);
+    porId("enc-evt2").click();
+    porId("enc-again").click();
+    const eventos = tabela();
+    const certo =
+      lutas.length > 0 &&
+      lutas.every((t) => /× Goblin$/.test(t)) &&
+      /Perigo do ambiente: Maré Viva/.test(eventos);
+    return certo || [lutas[0], eventos.slice(0, 120)];
+  } finally {
+    Math.random = original;
+    porId("enc-evt1").click();
+  }
+}
+
+function criarVoltaAoLocalAtual() {
+  botao("amb-list", "Beta").click();
+  escolherLugar("ini", "Alfa Nova");
+  const salvo = camposDeCriar();
+  escolherLugar("ini", "O local atual");
+  const certo =
+    salvo === "floresta,3,Ambiente: Alfa Nova" &&
+    camposDeCriar() === "costa,4,Ambiente: Beta";
+  return certo || [salvo, camposDeCriar()];
+}
+
+function criarGuardaOTextoDigitado() {
+  botao("amb-list", "Beta").click();
+  escolherLugar("ini", "Alfa Nova");
+  escolherLugar("ini", "O local atual");
+  renomearLocal("Beta Dois");
+  const seguiu = camposDeCriar();
+  porId("ini-desc").value = "Só meu";
+  renomearLocal("Beta Três");
+  const digitado = porId("ini-desc").value;
+  escolherLugar("ini", "Alfa Nova");
+  const escolhido = camposDeCriar();
+  const certo =
+    seguiu === "costa,4,Ambiente: Beta Dois" &&
+    digitado === "Só meu" &&
+    escolhido === "floresta,3,Ambiente: Alfa Nova";
+  escolherLugar("ini", "O local atual");
+  return certo || [seguiu, digitado, escolhido];
+}
+
+function criarGuardaOTierEscolhido() {
+  mudar("ini-tier", "2");
+  renomearLocal("Beta Quatro");
+  const mantido = porId("ini-tier").value;
+  trocarTierDoLocal(1);
+  const novo = porId("ini-tier").value;
+  return (mantido === "2" && novo === "1") || [mantido, novo];
+}
+
+function soNomeNaoSorteiaDeNovo() {
+  escolherLugar("enc", "O local atual");
+  montarAmbiente("Gama", "pantano", 2);
+  const antes = tabela();
+  renomearLocal("Gama Nova");
+  descreverLocal("Outra descrição.");
+  const igual = tabela() === antes && /^Gama Nova · Pântano/.test(titulo());
+  trocarTierDoLocal(3);
+  const mudou = tabela() !== antes && /Tier 3/.test(titulo());
+  const noTier3 = tabela();
+  montarAmbiente("Delta", "pantano", 3);
+  const outro = tabela() !== noTier3 && /^Delta/.test(titulo());
+  return (igual && mudou && outro) || [igual, mudou, outro, titulo()];
+}
+
+async function nenhumAmbienteEmEncontros() {
+  const opcoes = [...porId("enc-envSel").options].map((o) => o.textContent);
+  const ordem =
+    opcoes[0] === "O local atual" &&
+    opcoes[1] === "Nenhum: usar só o terreno e o tier";
+  if (!ordem) {
+    return opcoes;
+  }
+  escolherLugar("enc", "O local atual");
+  montarAmbiente("Épsilon", "pantano", 2);
+  escolherLugar("enc", "Nenhum");
+  const original = Math.random;
+  Math.random = () => 0.1;
+  porId("enc-evt2").click();
+  Math.random = original;
+  const antes = tabela();
+  const tituloAntes = titulo();
+  montarAmbiente("Zeta", "deserto", 4);
+  await guardarNovo("Eta", "deserto", 4);
+  const copias = copiados.length;
+  porId("enc-copy").click();
+  await ate(() => copiados.length > copias);
+  const copia = copiados[copiados.length - 1];
+  const limpo = !/Épsilon|Zeta|Eta|Perigo do ambiente/.test(
+    antes + tituloAntes + copia,
+  );
+  const certo =
+    limpo &&
+    /^Pântano · Tier 2/.test(tituloAntes) &&
+    /^Encontros aleatórios: Pântano/.test(copia) &&
+    tabela() === antes &&
+    titulo() === tituloAntes &&
+    /^Nenhum/.test(textoEscolhido("enc"));
+  porId("enc-evt1").click();
+  return certo || [tituloAntes, titulo(), copia.slice(0, 80), limpo];
+}
+
+// Excluir o ambiente em uso não mexe na tabela que está na tela.
+async function excluirOEscolhidoVoltaAoLocal() {
+  escolherLugar("enc", "Eta");
+  const antes = tabela();
+  montarAmbiente("Teta", "artico", 1);
+  const linha = todos("#amb-list .saved-row").find((r) => {
+    return r.textContent.startsWith("Eta");
+  });
+  botao(linha, "Excluir").click();
+  botao(linha, "Confirmar").click();
+  await ate(() => !nomesGuardados().some((n) => n.startsWith("Eta")));
+  const ficou = tabela() === antes;
+  const escolha = textoEscolhido("enc");
+  porId("enc-tier2").click();
+  const certo =
+    ficou &&
+    escolha === "O local atual" &&
+    /^Teta · Ártico · Tier 2/.test(titulo());
+  return certo || [ficou, escolha, titulo()];
+}
+
+async function salvarTodosVoltaComNovos() {
+  const receber = () => {
+    porId("ini-resp").value = JSON.stringify(doisInimigos());
+    porId("ini-mount").click();
+  };
+  const todosOs = porId("ini-saveAll");
+  receber();
+  todosOs.click();
+  await ate(() => todosOs.textContent === "Salvos", 8000);
+  const parado = todosOs.disabled;
+  const antes = linhasGuardadas();
+  receber();
+  const ativo = !todosOs.disabled && todosOs.textContent === "Salvar todos";
+  todosOs.click();
+  await ate(() => todosOs.textContent === "Salvos", 8000);
+  const novos = linhasGuardadas() - antes;
+  return (parado && ativo && novos === 2) || [parado, ativo, novos];
+}
+
 (async () => {
   await espera(1500);
   await T(
@@ -526,5 +804,19 @@ function listaAcompanhaOLocal() {
   await T("listas no lugar dos botões (amb, enc)", gruposViraramListas);
   await T("lista muda a tabela", listaMudaATabela);
   await T("lista acompanha o local", listaAcompanhaOLocal);
+  await T("salvar outro não troca a escolha", salvarOutroNaoTrocaAEscolha);
+  await T("salvar alterações mantém a escolha", salvarAlteracoesMantemAEscolha);
+  await T("salvar alterações leva o tier novo", salvarAlteracoesLevaOTier);
+  await T(
+    "edições do local entram na próxima tabela",
+    edicoesDoLocalEntramNaProximaTabela,
+  );
+  await T("criar: voltar ao local atual", criarVoltaAoLocalAtual);
+  await T("criar: texto digitado fica", criarGuardaOTextoDigitado);
+  await T("criar: tier escolhido fica", criarGuardaOTierEscolhido);
+  await T("só nome e descrição não sorteiam", soNomeNaoSorteiaDeNovo);
+  await T("encontros sem ambiente algum", nenhumAmbienteEmEncontros);
+  await T("excluir o escolhido volta ao local", excluirOEscolhidoVoltaAoLocal);
+  await T("criar: Salvar todos volta com novos", salvarTodosVoltaComNovos);
   fim();
 })();

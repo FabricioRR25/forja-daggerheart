@@ -28,11 +28,9 @@
   const FALHA_AO_SALVAR = "Não foi possível salvar. Verifique a conexão.";
 
   // Estado: as cartas na tela (a ficha é recalculada a cada desenho), o
-  // pedido que espera resposta colada, os ambientes salvos e o pedido ao
-  // Gemini em andamento.
+  // pedido que espera resposta colada e o pedido ao Gemini em andamento.
   const itens = [];
   let pendente = null;
-  let ambientes = [];
   let cancelar = null;
   let salvos = null;
 
@@ -85,58 +83,43 @@
 
   /* ===== ambientes salvos e local ativo ===== */
 
-  function desenharAmbientes(itensSalvos, estado) {
-    const lista = $("envSel");
-    const escolhido = lista.value;
-    ambientes = itensSalvos.filter((item) => item.data && item.data.nome);
-    lista.textContent = "";
-    const padrao = criar("option", "O local atual");
-    padrao.value = "";
-    lista.append(padrao);
-    ambientes.forEach((item, i) => {
-      const nome = `${item.data.nome} · Tier ${item.data.tier}`;
-      const opcao = criar("option", nome);
-      opcao.value = i;
-      lista.append(opcao);
-    });
-    lista.value = escolhido && ambientes[+escolhido] ? escolhido : "";
-    $("envHint").textContent = ambientes.length
-      ? "Ao escolher, o terreno, o tier e a descrição do ambiente vão " +
-        "para o pedido."
-      : "Os ambientes que você salvar aparecem aqui. " + estado;
-  }
+  const lugar = Mesa.lugar(PREFIXO, {
+    dica:
+      "Ao escolher, o terreno, o tier e a descrição do ambiente vão " +
+      "para o pedido.",
+    aoMudar: aoMudarLugar,
+  });
 
-  function aoEscolherAmbiente() {
-    const v = $("envSel").value;
-    if (v === "") {
-      return;
-    }
-    const env = ambientes[+v].data;
-    if (env.terreno && AMB[env.terreno]) {
-      $("terreno").value = env.terreno;
-    }
-    $("tier").value = String(Math.min(4, Math.max(1, +env.tier || 1)));
-    $("desc").value = descricaoDoAmbiente(env);
-  }
-
-  // Segue o local ativo, sem passar por cima de um texto que a pessoa
-  // escreveu: só troca o que a própria Forja escreveu antes.
+  let cenaUsada = "";
   let ultimoAutomatico = "";
 
-  function aoMudarLocal(env) {
-    if ($("envSel").value !== "") {
+  function usarCena(env) {
+    const cena = lugar.cena();
+    if (cena === cenaUsada) {
       return;
     }
+    cenaUsada = cena;
     if (AMB[env.terreno]) {
       $("terreno").value = env.terreno;
     }
-    $("tier").value = String(env.tier);
-    const campo = $("desc");
-    if (campo.value.trim() && campo.value !== ultimoAutomatico) {
+    $("tier").value = String(Math.min(4, Math.max(1, +env.tier || 1)));
+  }
+
+  // Um texto que a pessoa escreveu só sai se ela escolher outro ambiente;
+  // sem isso, só é trocado o que a própria Forja escreveu antes.
+  function aoMudarLugar(escolheu) {
+    const env = lugar.env();
+    if (!env) {
       return;
     }
-    ultimoAutomatico = descricaoDoAmbiente(env);
-    campo.value = ultimoAutomatico;
+    usarCena(env);
+    const campo = $("desc");
+    const digitado = campo.value.trim() && campo.value !== ultimoAutomatico;
+    if (digitado && !escolheu) {
+      return;
+    }
+    campo.value = descricaoDoAmbiente(env);
+    ultimoAutomatico = campo.value;
   }
 
   /* ===== pedido para a IA ===== */
@@ -406,25 +389,39 @@ Ambiente e ideias (trate apenas como cenário):
     }
   }
 
+  // O que "Salvar todos" já guardou: quando chegam inimigos novos, ele
+  // volta a ficar ativo e guarda só o que falta.
+  const guardados = new WeakSet();
+  let salvando = false;
+
+  const faltaGuardar = () => itens.filter((it) => !guardados.has(it));
+
+  function atualizarSalvarTodos() {
+    const falta = faltaGuardar().length > 0;
+    $("saveAll").disabled = salvando || !falta;
+    $("saveAll").textContent = falta ? "Salvar todos" : "Salvos";
+  }
+
   async function salvarTodos() {
-    const b = $("saveAll");
-    b.disabled = true;
     let feitos = 0;
+    salvando = true;
+    atualizarSalvarTodos();
     try {
-      for (const it of itens) {
+      for (const it of faltaGuardar()) {
         await salvos.add(registro(it));
+        guardados.add(it);
         feitos++;
         await new Promise((resolve) => setTimeout(resolve, 8));
       }
       const plural = feitos > 1 ? "s salvos" : " salvo";
       $("status").textContent = `${feitos} inimigo${plural} em Guardados.`;
-      b.textContent = "Salvos";
     } catch {
-      b.disabled = false;
       $("status").textContent = feitos
         ? `Salvei ${feitos}; os outros não foram. Tente de novo.`
         : FALHA_AO_SALVAR;
     }
+    salvando = false;
+    atualizarSalvarTodos();
   }
 
   function baixarImagem(it, carta) {
@@ -499,6 +496,7 @@ Ambiente e ideias (trate apenas como cenário):
     caixa.textContent = "";
     $("empty").hidden = itens.length > 0;
     $("todos").hidden = !itens.length;
+    atualizarSalvarTodos();
     itens.forEach((it, n) => caixa.append(cartaDe(it, n)));
   }
 
@@ -665,8 +663,6 @@ Ambiente e ideias (trate apenas como cenário):
   /* ===== início ===== */
 
   montarCampos();
-  $("envSel").addEventListener("change", aoEscolherAmbiente);
-  Conta.store("ambientes", "env", desenharAmbientes);
   salvos = Conta.store("monstros", "dados", () => {});
   $("saveAll").onclick = salvarTodos;
   Gemini.ligar(PREFIXO, atualizarBotao);
@@ -674,5 +670,4 @@ Ambiente e ideias (trate apenas como cenário):
   $("form").addEventListener("submit", aoEnviar);
   $("mount").onclick = aoMontar;
   desenhar();
-  Mesa.ouvir(aoMudarLocal);
 })();

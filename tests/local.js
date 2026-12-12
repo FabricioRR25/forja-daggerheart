@@ -123,8 +123,10 @@ function pedidoSemTerreno() {
   porId("amb-terrenofloresta").checked = false;
   porId("amb-form").requestSubmit();
   const aviso = porId("amb-status").textContent;
+  const lista = porId("amb-terrenos").nextElementSibling;
+  const foco = document.activeElement === lista && lista.matches(".lista");
   porId("amb-terrenofloresta").click();
-  return /Escolha o terreno/.test(aviso) || aviso;
+  return (/Escolha o terreno/.test(aviso) && foco) || [aviso, foco];
 }
 
 /* ===== ficha ===== */

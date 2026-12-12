@@ -59,10 +59,16 @@ async function itemMapa(tipo, semente) {
   await T(nome, corpo);
 }
 
+// O nome da família em `font` não conta como desenho: a maquete ainda pede
+// a fonte do site antigo, que a página nova não carrega.
+const semFamilia = (valor) => {
+  return String(valor).replace(/px "[^"]+"/, 'px "FAMILIA"');
+};
+
 // O mapa é desenhado num canvas: não há marcação para comparar. Em vez
 // disso, grava toda chamada ao contexto 2D (métodos e propriedades, com os
 // argumentos) enquanto "Gerar mapa novo" roda. Qualquer sorteio fora de
-// ordem muda uma coordenada e, portanto, o resumo. Não depende de fontes.
+// ordem muda uma coordenada e, portanto, o resumo.
 function gravarCanvas() {
   const proto = CanvasRenderingContext2D.prototype;
   const original = {};
@@ -81,7 +87,8 @@ function gravarCanvas() {
     } else if (d.set) {
       const novo = { ...d };
       novo.set = function (valor) {
-        registro.push(nome + "=" + valor);
+        const dito = nome === "font" ? semFamilia(valor) : valor;
+        registro.push(nome + "=" + dito);
         d.set.call(this, valor);
       };
       Object.defineProperty(proto, nome, novo);

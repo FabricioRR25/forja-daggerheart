@@ -1,7 +1,7 @@
 // Encontros aleatórios: uma tabela de d4 a d20 para quando o grupo viaja.
 // Cada linha é uma luta, sorteada entre os monstros do terreno e do tier, ou
-// um evento de estrada. O terreno e o tier seguem o local ativo (Mesa.ouvir)
-// ou um ambiente salvo.
+// um evento de estrada. O terreno e o tier seguem o local ativo, um ambiente
+// salvo ou nenhum (Mesa.lugar).
 (() => {
   const PREFIXO = "enc-";
   const $ = (id) => document.getElementById(PREFIXO + id);
@@ -399,7 +399,7 @@
   }
 
   const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const lugar = (t) => escolher(LUGAR[t] || ["pelo caminho"]);
+  const ondeNo = (t) => escolher(LUGAR[t] || ["pelo caminho"]);
 
   /* ===== opções do formulário ===== */
 
@@ -475,13 +475,22 @@
   let sorteada = -1;
   let textoCopiavel = "";
   let pool = [];
-  let salvos = [];
-  let amb = null;
-  let ambAt = null;
   let cancelar = null;
+  let ambienteDaTabela = null;
+  let cenaDaTabela = "";
+
+  // O ambiente da tabela na tela, com o que já foi retocado nele. Se ele
+  // deixou de ser o escolhido (foi excluído), vale até a próxima tabela.
+  function ambiente() {
+    if (lugar.cena() === cenaDaTabela) {
+      ambienteDaTabela = lugar.env();
+    }
+    return ambienteDaTabela;
+  }
 
   // Os monstros do ambiente, de preferência os do tier pedido.
   function monstrosDoAmbiente(tier) {
+    const amb = ambiente();
     if (!amb) {
       return [];
     }
@@ -493,6 +502,7 @@
   }
 
   function corretorDoAmbiente(tier) {
+    const amb = ambiente();
     const valido = amb && Forja.INT[amb.int];
     return Forja.fixer({ tier, int: valido ? amb.int : "Padrão" });
   }
@@ -532,7 +542,8 @@
   function descreverLuta(grupo, s) {
     const total = grupo.reduce((soma, x) => soma + x.n, 0);
     const situacao = escolher(SITUACOES)[total > 1 ? 0 : 1];
-    const texto = situacao.replace("{l}", lugar(s.terreno));
+    const texto = situacao.replace("{l}", ondeNo(s.terreno));
+    const amb = ambiente();
     const impulsos = amb && amb.impulsos;
     if (impulsos && impulsos.length && Math.random() < 0.5) {
       return (
@@ -544,7 +555,8 @@
   }
 
   function gerarEvento(s) {
-    const onde = lugar(s.terreno);
+    const onde = ondeNo(s.terreno);
+    const amb = ambiente();
     const habilidades =
       amb && Array.isArray(amb.habilidades)
         ? amb.habilidades.filter((h) => h && h.nome && h.texto)
@@ -604,6 +616,7 @@
   }
 
   function gerar() {
+    acompanharLugar();
     const s = configuracao();
     pool = Forja.pool(monstros, s.terreno, s.tier).list;
     linhas = [];
@@ -719,6 +732,7 @@
   }
 
   function textoParaCopiar(s) {
+    const amb = ambiente();
     const local = amb ? amb.nome + ", " : "";
     const titulo =
       `Encontros aleatórios: ${local}${AMB[s.terreno]}, Tier ${s.tier}, ` +
@@ -735,6 +749,7 @@
     const s = configuracao();
     const tabela = $("table");
     tabela.textContent = "";
+    const amb = ambiente();
     const local = amb ? amb.nome + " · " : "";
     $("title").textContent =
       `${local}${AMB[s.terreno]} · Tier ${s.tier} · d${s.faces}`;
@@ -759,6 +774,7 @@
       linha.kind === "event"
         ? `Evento sem combate: ${linha.t}.`
         : `Adversários: ${rotulo(linha)}.`;
+    const amb = ambiente();
     const local = amb ? `\nAmbiente: ${amb.nome}. ${amb.descricao || ""}` : "";
     return `Você é mestre de Daggerheart. Escreva, em português do Brasil, de 3 a 5 frases, a cena de um encontro aleatório durante a viagem do grupo.
 Terreno: ${AMB[s.terreno]}. Tier ${s.tier}.${local}
@@ -872,6 +888,7 @@ Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou
 
   function baixar() {
     const s = configuracao();
+    const amb = ambiente();
     const nome = "Encontros " + (amb ? amb.nome : AMB[s.terreno]);
     const blocos = linhas.flatMap((linha, i) => {
       const custo =
@@ -892,60 +909,41 @@ Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou
 
   /* ===== ambientes salvos e local ativo ===== */
 
-  function desenharSalvos(itens, estado) {
-    const lista = $("envSel");
-    const atual = ambAt;
-    salvos = itens.filter((item) => item.data && item.data.nome);
-    lista.textContent = "";
-    const padrao = criar("option", "O local atual");
-    padrao.value = "";
-    lista.append(padrao);
-    salvos.forEach((item, i) => {
-      const nome = `${item.data.nome} · Tier ${item.data.tier}`;
-      const opcao = criar("option", nome);
-      opcao.value = i;
-      lista.append(opcao);
-    });
-    $("envHint").textContent = salvos.length
-      ? DICA_AMBIENTE
-      : "Os ambientes que você salvar aparecem aqui. " + estado;
-    const i = salvos.findIndex((item) => item.at === atual);
-    if (atual != null && i >= 0) {
-      lista.value = i;
-      amb = salvos[i].data;
-    } else if (atual != null) {
-      amb = null;
-      ambAt = null;
-    }
-  }
+  const lugar = Mesa.lugar(PREFIXO, {
+    dica: DICA_AMBIENTE,
+    nenhum: "Nenhum: usar só o terreno e o tier",
+    aoMudar: aoMudarLugar,
+  });
 
-  function usarAmbiente(dados) {
-    if (dados) {
-      if (dados.terreno && AMB[dados.terreno]) {
-        marcar("terreno", dados.terreno);
+  // Passa a usar o ambiente escolhido agora. Só um ambiente novo, ou com
+  // outro terreno ou tier, mexe nas opções; devolve se foi o caso.
+  function acompanharLugar() {
+    const cena = lugar.cena();
+    if (cena === cenaDaTabela) {
+      return false;
+    }
+    cenaDaTabela = cena;
+    const amb = ambiente();
+    if (amb) {
+      if (amb.terreno && AMB[amb.terreno]) {
+        marcar("terreno", amb.terreno);
       }
-      marcar("tier", Math.min(4, Math.max(1, +dados.tier || 1)));
+      marcar("tier", Math.min(4, Math.max(1, +amb.tier || 1)));
     }
     $("tierHint").textContent = TIERS[valorDe("tier")];
-    if (monstros.length) {
-      gerar();
-    }
+    return true;
   }
 
-  function aoEscolherAmbiente() {
-    const v = $("envSel").value;
-    amb = v === "" ? Mesa.env : salvos[+v].data;
-    ambAt = v === "" ? null : salvos[+v].at;
-    usarAmbiente(amb);
-  }
-
-  function aoMudarLocal(local) {
-    if ($("envSel").value !== "") {
+  function aoMudarLugar() {
+    const outro = acompanharLugar();
+    if (!monstros.length) {
       return;
     }
-    amb = local;
-    ambAt = null;
-    usarAmbiente(local);
+    if (outro) {
+      gerar();
+    } else {
+      desenhar();
+    }
   }
 
   /* ===== início ===== */
@@ -955,7 +953,13 @@ Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou
     $("evtHint").textContent = EVT_HINT[valorDe("evt")];
   }
 
-  function aoMudarOpcao() {
+  // O que a pessoa acabou de marcar vale mais que o terreno e o tier de um
+  // ambiente que ainda não tinha chegado à tabela.
+  function aoMudarOpcao({ target: opcao }) {
+    if (acompanharLugar()) {
+      opcao.checked = true;
+      opcao.dispatchEvent(new Event("sinc", { bubbles: true }));
+    }
     atualizarDicas();
     if (monstros.length) {
       gerar();
@@ -978,7 +982,6 @@ Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou
         desenhar();
       }
     });
-    $("envSel").addEventListener("change", aoEscolherAmbiente);
     $("roll").onclick = rolar;
     $("again").onclick = gerar;
     $("copy").onclick = copiar;
@@ -1008,7 +1011,5 @@ Descreva o que os personagens veem, ouvem e sentem, e termine com uma escolha ou
   atualizarDicas();
   ligar();
   Menu.mais($("roll").parentElement, [$("copy"), $("png")]);
-  Conta.store("ambientes", "env", desenharSalvos);
   carregarBestiario();
-  Mesa.ouvir(aoMudarLocal);
 })();
