@@ -9,7 +9,7 @@ LIGAR O BANCO DE DADOS (uma vez só)
 5. Copie a URL do projeto e a chave "publishable" (botão Connect ou
    Settings > API Keys) para dentro do arquivo config.js.
 6. Envie todos os arquivos para a pasta do site.
-7. Em qualquer página, clique em "Entrar" (no topo) em cada aparelho.
+7. Abra o site e clique em "Entrar" (no topo) em cada aparelho.
 
 Os ambientes e monstros que já estavam salvos em um aparelho sobem para o banco
 na primeira vez que você entrar nele.
@@ -76,11 +76,12 @@ VERSÃO 7: A FORJA EM UMA PÁGINA SÓ
 - Na janela de login aparece "Forja versão 7" no rodapé.
 
 O QUE ENVIAR PARA O SERVIDOR
-- Envie os arquivos do zip e as DUAS PASTAS NOVAS inteiras: partes/ (o código de cada
-  parte) e arte/ (as gravuras, 28 arquivos). Sem elas a página nova não funciona.
-- Substitua os arquivos antigos: index.html, ambientes.html, encontros.html,
-  inimigos.html, mapas.html, login.html, forja.css, portao.js, comum.js, conta.js.
-- MANTENHA O SEU config.js: o zip não o traz. Não substitua.
+- Envie TUDO o que está no zip, substituindo todos os arquivos antigos. Não escolha
+  arquivo por arquivo: se um ficar na versão antiga, o site pode quebrar.
+- A única exceção é o config.js: MANTENHA O SEU. O zip não o traz; não apague nem
+  substitua.
+- Confira se as DUAS PASTAS NOVAS foram inteiras: partes/ (o código de cada parte) e
+  arte/ (as gravuras, 28 arquivos). Sem elas a página nova não funciona.
 - O banco de dados não muda: não rode nada de novo no Supabase. Os ambientes, mapas
   e monstros salvos continuam aparecendo.
 
