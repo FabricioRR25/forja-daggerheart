@@ -105,14 +105,16 @@ function montarAmbiente(nome, terreno, tier) {
 function localAlimentaEncontrosECriacao() {
   const montou = montarAmbiente("Biblioteca Submersa", "floresta", 2);
   const titulo = porId("enc-title").textContent;
+  const mapa = porId("map-titulo").textContent;
   const descricao = porId("ini-desc").value;
   const certo =
     montou &&
+    /Biblioteca/.test(mapa) &&
     /Biblioteca/.test(titulo) &&
     /Biblioteca/.test(descricao) &&
     porId("ini-tier").value === "2" &&
     porId("ini-terreno").value === "floresta";
-  return certo || [montou, titulo, descricao, porId("ini-tier").value];
+  return certo || [montou, mapa, titulo, descricao, porId("ini-tier").value];
 }
 
 async function salvarAmbiente() {
@@ -123,7 +125,7 @@ async function salvarAmbiente() {
 }
 
 function ambienteSalvoNosSeletores() {
-  const faltam = ["enc", "ini"].filter((parte) => {
+  const faltam = ["enc", "ini", "map"].filter((parte) => {
     return !/Arquivo Afogado/.test(porId(parte + "-envSel").textContent);
   });
   return faltam.length === 0 || faltam;
@@ -489,9 +491,12 @@ function listaAcompanhaOLocal() {
 
 (async () => {
   await espera(1500);
-  await T("local alimenta encontros e criação", localAlimentaEncontrosECriacao);
+  await T(
+    "local alimenta mapa/encontros/criação",
+    localAlimentaEncontrosECriacao,
+  );
   await T("ambiente salvo (para os seletores)", salvarAmbiente);
-  await T("ambiente salvo aparece nos seletores", ambienteSalvoNosSeletores);
+  await T("ambiente salvo aparece nos 3 seletores", ambienteSalvoNosSeletores);
   await T("usar ambiente salvo em encontros", usarAmbienteSalvoEmEncontros);
   abrirParte("encontros");
   await T("dados d4..d20", dadosDeD4AD20);
